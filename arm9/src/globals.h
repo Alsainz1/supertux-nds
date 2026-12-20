@@ -62,6 +62,8 @@ extern MouseCursor * mouse_cursor;
 
 extern bool use_gl;
 extern bool use_joystick;
+extern bool swap_jump_run;
+extern bool use_bottom_screen;
 extern bool use_fullscreen;
 extern bool debug_mode;
 extern bool show_fps;

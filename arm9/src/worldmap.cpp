@@ -30,6 +30,7 @@
 #include "gameloop.h"
 #include "setup.h"
 #include "worldmap.h"
+#include "ds_runtime.h"
 #include "resources.h"
 
 #define DISPLAY_MAP_MESSAGE_TIME 2800
@@ -207,8 +208,8 @@ void
 Tux::draw(const Point& offset)
 {
   Point pos = get_pos();
-  pos.x = pos.x/32.*12.;
-  pos.y = pos.y/32.*12.;
+  pos.x = pos.x*DS_WORLD_SCALE;
+  pos.y = pos.y*DS_WORLD_SCALE;
 
   switch (player_status.bonus)
     {
@@ -404,6 +405,7 @@ WorldMap::WorldMap()
 
 WorldMap::~WorldMap()
 {
+  ds_clear_bottom_background();
   delete tux;
   delete tile_manager;
 
@@ -586,7 +588,7 @@ WorldMap::get_input()
 			input_direction = D_NORTH;
 		else if (keyH & KEY_DOWN)
 			input_direction = D_SOUTH;
-		else if (keyH & KEY_A)
+		else if (key & KEY_A)
 			enter_level = true;
 		else if (key & KEY_START)
 			on_escape_press();
@@ -738,6 +740,9 @@ WorldMap::update(float delta)
               level->y == tux->get_tile_pos().y)
             {
               std::cout << "Enter the current level: " << level->name << std::endl;
+              ds_set_stage("Opening island level",level->name.c_str());
+              music_manager->halt_music();
+              {
               GameSession session(datadir +  "/levels/" + level->name,
                                   1, ST_GL_LOAD_LEVEL_FILE);
 
@@ -821,6 +826,7 @@ WorldMap::update(float delta)
 
               for (int i = 0; i < NUM_SOUNDS; i++)
 				free_chunk(sounds[i]);
+              } // Restore the console before drawing the map HUD.
 
 			  NDSdisplay();
               music_manager->play_music(song);
@@ -903,30 +909,36 @@ WorldMap::at_level()
 void
 WorldMap::draw(const Point& offset)
 {
-  for(int y = 0; y < height; ++y)
-    for(int x = 0; x < width; ++x)
+  // Keep one tile of overscan for partially visible borders.
+  int first_x=(-(int)offset.x)/DS_TILE_PIXELS-1, first_y=(-(int)offset.y)/DS_TILE_PIXELS-1;
+  int last_x=(screen->w-(int)offset.x+DS_TILE_PIXELS-1)/DS_TILE_PIXELS+1;
+  int last_y=(screen->h-(int)offset.y+DS_TILE_PIXELS-1)/DS_TILE_PIXELS+1;
+  if(first_x<0)first_x=0; if(first_y<0)first_y=0;
+  if(last_x>width)last_x=width; if(last_y>height)last_y=height;
+  for(int y = first_y; y < last_y; ++y)
+    for(int x = first_x; x < last_x; ++x)
       {
         Tile* tile = at(Point(x, y));
-        tile->sprite->draw(x*12 + offset.x,
-                           y*12 + offset.y);
+        tile->sprite->draw(x*DS_TILE_PIXELS + offset.x,
+                           y*DS_TILE_PIXELS + offset.y);
       }
   
   for(Levels::iterator i = levels.begin(); i != levels.end(); ++i)
     {
       if(i->name.empty()) {
       	if ((i->teleport_dest_x != -1) && !i->invisible_teleporter) {
-				leveldot_teleporter->draw(i->x*12 + offset.x, 
-                             i->y*12 + offset.y);
+				leveldot_teleporter->draw(i->x*DS_TILE_PIXELS + offset.x, 
+                             i->y*DS_TILE_PIXELS + offset.y);
 			}
 			else continue;
 		}
 
       else if (i->solved)
-        leveldot_green->draw(i->x*12 + offset.x, 
-                             i->y*12 + offset.y);
+        leveldot_green->draw(i->x*DS_TILE_PIXELS + offset.x, 
+                             i->y*DS_TILE_PIXELS + offset.y);
       else
-        leveldot_red->draw(i->x*12 + offset.x, 
-                           i->y*12 + offset.y);        
+        leveldot_red->draw(i->x*DS_TILE_PIXELS + offset.x, 
+                           i->y*DS_TILE_PIXELS + offset.y);        
     }
 
   tux->draw(offset);
@@ -994,6 +1006,9 @@ WorldMap::draw_status()
 void
 WorldMap::display()
 {
+  ds_reset_camera();
+  NDSdisplay();
+
   Menu::set_current(0);
 
   quit = false;
@@ -1021,14 +1036,14 @@ WorldMap::display()
       Point tux_pos = tux->get_pos();
       if (1)
         {
-          offset.x = (-tux_pos.x/32.*12.) + screen->w/2;
-          offset.y = (-tux_pos.y/32.*12.) + screen->h/2;
+          offset.x = (-tux_pos.x*DS_WORLD_SCALE) + screen->w/2;
+          offset.y = (-tux_pos.y*DS_WORLD_SCALE) + screen->h/2;
 
           if (offset.x > 0) offset.x = 0;
           if (offset.y > 0) offset.y = 0;
 
-          if (offset.x < screen->w - width*12) offset.x = screen->w - width*12;
-          if (offset.y < screen->h - height*12) offset.y = screen->h - height*12;
+          if (offset.x < screen->w - width*DS_TILE_PIXELS) offset.x = screen->w - width*DS_TILE_PIXELS;
+          if (offset.y < screen->h - height*DS_TILE_PIXELS) offset.y = screen->h - height*DS_TILE_PIXELS;
         } 
 
       draw(offset);
@@ -1038,7 +1053,7 @@ WorldMap::display()
       if(Menu::current())
         {
           Menu::current()->draw();
-          mouse_cursor->draw();
+          if (mouse_cursor) mouse_cursor->draw();
         }
       flipscreen();
 
@@ -1049,6 +1064,7 @@ WorldMap::display()
 void
 WorldMap::savegame(const std::string& filename)
 {
+  if(filename.compare(0,6,"nitro:")==0) return;
   std::cout << "savegame: " << filename << std::endl;
   std::ofstream out(filename.c_str());
 
@@ -1086,6 +1102,7 @@ WorldMap::savegame(const std::string& filename)
 void
 WorldMap::loadgame(const std::string& filename)
 {
+  player_status.reset(); // Each slot starts from its own saved state, or clean defaults.
   std::cout << "loadgame: " << filename << std::endl;
   savegame_file = filename;
 
@@ -1161,7 +1178,6 @@ WorldMap::loadgame(const std::string& filename)
     }
  
   lisp_free(savegame);
-  NDSdisplay();
 }
 
 void
@@ -1174,20 +1190,10 @@ WorldMap::loadmap(const std::string& filename)
 
 void WorldMap::NDSdisplay()
 {
-	consoleClear();
-	// \x1b[39;0m reset color
-	// \x1b[33;1m yellow
-	// \x1b[%d;%dH print coordinates (y,x)
-	int coinsX = 31;
-	int livesX = 30;
-	int temp = player_status.distros;
-	while ((temp /= 10)) coinsX--;
-	temp = player_status.lives;
-	while ((temp /= 10)) livesX--;
-	iprintf("SCORE \x1b[33;1m%d\x1b[39;0m", player_status.score);
-	iprintf("\x1b[0;24HCOINS\x1b[0;%dH\x1b[33;1m%d\x1b[39;0m", coinsX, player_status.distros);
-	iprintf("\x1b[1;24HLIVES\x1b[1;%dH\x1b[33;1m%dx\x1b[39;0m", livesX, player_status.lives);
-	iprintf("\x1b[3;0H"); // move cursor somewhere for printing text
+  ds_clear_bottom_background();
+  consoleClear();
+  iprintf("Island map\n\n");
+  if(!savegame_file.empty())std::cout << "savegame: " << savegame_file << std::endl;
 }
 
 } // namespace WorldMapNS

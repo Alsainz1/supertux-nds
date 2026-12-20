@@ -27,6 +27,7 @@
 #include "sound.h"
 #include "scene.h"
 #include "globals.h"
+#include "ds_runtime.h"
 #include "player.h"
 #include "sprite_manager.h"
 #include "resources.h"
@@ -106,8 +107,8 @@ Bullet::action(double frame_ratio)
   base.ym = base.ym + 0.5 * frame_ratio;
 
   if (base.x < scroll_x ||
-      base.x > scroll_x + screen->w ||
-      base.y > screen->h ||
+      base.x > scroll_x + DS_VIEW_WORLD_WIDTH ||
+      base.y > DS_WORLD_HEIGHT ||
       issolid(base.x + 4, base.y + 2) ||
       issolid(base.x, base.y + 2) ||
       life_count <= 0)
@@ -121,9 +122,9 @@ void
 Bullet::draw()
 {
   if (base.x >= scroll_x - base.width &&
-      base.x <= scroll_x + screen->w)
+      base.x <= scroll_x + DS_VIEW_WORLD_WIDTH)
     {
-      img_bullet->draw((base.x - scroll_x)/32.*12., base.y/32.*12.);
+      img_bullet->draw((base.x - scroll_x)*DS_WORLD_SCALE, base.y*DS_WORLD_SCALE);
     }
 }
 
@@ -252,10 +253,10 @@ Upgrade::draw()
     {
       /* Rising up... */
 
-      dest.x = (int)((base.x - scroll_x)/32.*12.);
-      dest.y = (int)((base.y + 32 - base.height)/32.*12.);
-      dest.w = 12;
-      dest.h = (int)(base.height/32.*12.);
+      dest.x = (int)((base.x - scroll_x)*DS_WORLD_SCALE);
+      dest.y = (int)((base.y + 32 - base.height)*DS_WORLD_SCALE);
+      dest.w = DS_TILE_PIXELS;
+      dest.h = (int)(base.height*DS_WORLD_SCALE);
 
       if (kind == UPGRADE_GROWUP)
         img_growup->draw_part(0,0,dest.x,dest.y,dest.w,dest.h);
@@ -268,8 +269,8 @@ Upgrade::draw()
     }
   else
     {
-		float targetX = (base.x - scroll_x)/32.*12.;
-		float targetY = (base.y)/32.*12.;
+		float targetX = (base.x - scroll_x)*DS_WORLD_SCALE;
+		float targetY = (base.y)*DS_WORLD_SCALE;
       if (kind == UPGRADE_GROWUP)
         {
           img_growup->draw(targetX, targetY);
@@ -339,9 +340,10 @@ Upgrade::collision(void* p_c_object, int c_object, CollisionType type)
         }
       else if (kind == UPGRADE_HERRING)
         {
-          play_sound(sounds[SND_HERRING], SOUND_CENTER_SPEAKER);
           pplayer->invincible_timer.start(TUX_INVINCIBLE_TIME);
           World::current()->play_music(HERRING_MUSIC);
+          // Start the cue after the music transition reserves its audio channels.
+          play_sound(sounds[SND_HERRING], SOUND_CENTER_SPEAKER);
         }
       else if (kind == UPGRADE_1UP)
         {

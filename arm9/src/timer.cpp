@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id: timer.cpp 1081 2004-05-10 20:00:22Z tobgle $
 // 
 //  SuperTux
@@ -27,9 +28,9 @@ unsigned int st_pause_ticks, st_pause_count;
 unsigned int st_get_ticks(void)
 {
   if(st_pause_count != 0)
-    return /*SDL_GetTicks()*/ - st_pause_ticks /*- SDL_GetTicks()*/ + st_pause_count;
+    return /*ds_game_ticks()*/ - st_pause_ticks /*- ds_game_ticks()*/ + st_pause_count;
   else
-    return SDL_GetTicks() - st_pause_ticks;
+    return ds_game_ticks() - st_pause_ticks;
 }
 
 void st_pause_ticks_init(void)
@@ -41,7 +42,7 @@ void st_pause_ticks_init(void)
 void st_pause_ticks_start(void)
 {
   if(st_pause_count == 0)
-    st_pause_count = SDL_GetTicks();
+    st_pause_count = ds_game_ticks();
 }
 
 void st_pause_ticks_stop(void)
@@ -49,7 +50,7 @@ void st_pause_ticks_stop(void)
 if(st_pause_count == 0)
 return;
 
-  st_pause_ticks += SDL_GetTicks() - st_pause_count;
+  st_pause_ticks += ds_game_ticks() - st_pause_count;
   st_pause_count = 0;
 }
 
@@ -71,7 +72,7 @@ Timer::init(bool st_ticks)
 {
   period    = 0;
   time      = 0;
-  get_ticks = st_ticks ? st_get_ticks : SDL_GetTicks;
+  get_ticks = st_ticks ? st_get_ticks : ds_game_ticks;
 }
 
 void
@@ -155,7 +156,7 @@ Timer::fread(FILE* fi)
   if (tick_mode)
     get_ticks = st_get_ticks;
   else
-    get_ticks = SDL_GetTicks;
+    get_ticks = ds_game_ticks;
 
   if (diff_ticks != 0)
     time = get_ticks() - diff_ticks;

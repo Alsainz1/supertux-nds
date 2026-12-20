@@ -54,6 +54,8 @@
 #include "tile.h"
 #include "particlesystem.h"
 #include "resources.h"
+#include "ds_runtime.h"
+#include "showcase_zones.h"
 #include "music_manager.h"
 
 GameSession* GameSession::current_ = 0;
@@ -63,7 +65,8 @@ GameSession::GameSession(const std::string& subset_, int levelnb_, int mode)
     subset(subset_)
 {
   current_ = this;
-  
+  ds_level_view_active=(mode!=ST_GL_DEMO_GAME);
+  if(mode==ST_GL_DEMO_GAME)ds_reset_title_demo();
   global_frame_counter = 0;
   game_pause = false;
 
@@ -90,7 +93,10 @@ GameSession::restart_level()
       old_x_pos = world->get_tux()->base.x;
     }
   
+  music_manager->halt_music();
   delete world;
+  world=0;
+  ds_set_stage("Loading level",subset.c_str());
 
   if (st_gl_mode == ST_GL_LOAD_LEVEL_FILE)
     {
@@ -133,6 +139,12 @@ GameSession::restart_level()
     
   if (st_gl_mode != ST_GL_DEMO_GAME)
     {
+      Level* level=get_level();
+      SDL_Surface* bg=level->img_bkgd?level->img_bkgd->impl->get_sdl_surface():0;
+      unsigned short top=RGB15(level->bkgd_top.red>>3,level->bkgd_top.green>>3,level->bkgd_top.blue>>3);
+      unsigned short bottom=RGB15(level->bkgd_bottom.red>>3,level->bkgd_bottom.green>>3,level->bkgd_bottom.blue>>3);
+      ds_set_bottom_background(bg && bg->format->BitsPerPixel==16?(const unsigned short*)bg->pixels:0,
+                               bg?bg->w:0,bg?bg->h:0,bg?bg->pitch:0,top,bottom);
       if(st_gl_mode == ST_GL_PLAY || st_gl_mode == ST_GL_LOAD_LEVEL_FILE)
 	  {
         levelintro();
@@ -146,12 +158,19 @@ GameSession::restart_level()
 
 GameSession::~GameSession()
 {
+  ds_world_y_offset=0;
+  ds_level_view_active=0;
+  ds_reset_camera();
+  if(st_gl_mode!=ST_GL_DEMO_GAME) ds_clear_bottom_background();
   delete world;
 }
 
 void
 GameSession::levelintro(void)
 {
+
+  ds_reset_camera();
+  ds_set_stage("Level introduction",get_level()->name.c_str());
   music_manager->halt_music();
   
   char str[60];
@@ -161,13 +180,13 @@ GameSession::levelintro(void)
   else
     drawgradient(get_level()->bkgd_top, get_level()->bkgd_bottom);
 
-  sprintf(str, "%s", world->get_level()->name.c_str());
+  snprintf(str,sizeof(str), "%s", world->get_level()->name.c_str());
   gold_text->drawf(str, 0, screen->h/2-8, A_HMIDDLE, A_TOP, 1);
 
   sprintf(str, "TUX x %d", player_status.lives);
   white_text->drawf(str, 0, screen->h/2, A_HMIDDLE, A_TOP, 1);
   
-  sprintf(str, "by %s", world->get_level()->author.c_str());
+  snprintf(str,sizeof(str), "by %s", world->get_level()->author.c_str());
   white_small_text->drawf(str, 0, screen->h/2+64, A_HMIDDLE, A_TOP, 1);
   
 
@@ -590,7 +609,14 @@ GameSession::action(double frame_ratio)
 void 
 GameSession::draw()
 {
+  Player* focus=world->get_tux();
+  ds_update_camera((int)(focus->base.y*DS_WORLD_SCALE),
+                   (int)((focus->base.y+focus->base.height)*DS_WORLD_SCALE),
+                   focus->input.down==DOWN,focus->on_ground(),
+                   st_gl_mode!=ST_GL_DEMO_GAME && !game_pause && !Menu::current(),ds_game_ticks());
+  ds_world_y_offset=ds_camera_offset();
   world->draw();
+  ds_world_y_offset=0;
   drawstatus();
 
   if(game_pause)
@@ -607,7 +633,7 @@ GameSession::draw()
   if(Menu::current())
     {
       Menu::current()->draw();
-      mouse_cursor->draw();
+      if (mouse_cursor) mouse_cursor->draw();
     }
 
   updatescreen();
@@ -648,10 +674,11 @@ GameSession::process_menu()
 GameSession::ExitStatus
 GameSession::run()
 {
+  ds_set_stage("Playing level",subset.c_str());
   Menu::set_current(0);
   current_ = this;
   
-  int fps_cnt = 0;
+
 
   update_time = last_update_time = st_get_ticks();
 
@@ -659,21 +686,8 @@ GameSession::run()
   SDL_Event event;
   while (SDL_PollEvent(&event)) {}
 
-  consoleClear();
-	// \x1b[39;0m reset color
-	// \x1b[33;1m yellow
-	// \x1b[%d;%dH print coordinates (y,x)
-	int coinsX = 31;
-	int livesX = 30;
-	int temp = player_status.distros;
-	while ((temp /= 10)) coinsX--;
-	temp = player_status.lives;
-	while ((temp /= 10)) livesX--;
-  iprintf("SCORE \x1b[33;1m%d\x1b[39;0m", player_status.score);
-  iprintf("\x1b[0;12HTIME \x1b[33;1m%d\x1b[39;0m", world->get_level()->time_left-1);
-  iprintf("\x1b[0;24HCOINS\x1b[0;%dH\x1b[33;1m%d\x1b[39;0m", coinsX, player_status.distros);
-  iprintf("\x1b[1;24HLIVES\x1b[1;%dH\x1b[33;1m%dx\x1b[39;0m", livesX, player_status.lives);
-  iprintf("\x1b[3;0H"); // move cursor somewhere for printing text
+  ds_draw_game_hud(player_status.score,time_left.get_left()/1000,
+                   player_status.distros,player_status.lives);
 
   draw();
 
@@ -682,11 +696,7 @@ GameSession::run()
       /* Calculate the movement-factor */
       double frame_ratio = ((double)(update_time-last_update_time))/((double)FRAME_RATE);
 
-      if(!frame_timer.check())
-        {
-          frame_timer.start(25);
-          ++global_frame_counter;
-        }
+      global_frame_counter=st_get_ticks()/25; // Animation uses elapsed game time.
 
       /* Handle events: */
       world->get_tux()->input.old_fire = world->get_tux()->input.fire;
@@ -709,7 +719,7 @@ GameSession::run()
       else
         {
           ++pause_menu_frame;
-          SDL_Delay(50);
+          // Page flips already provide VBlank pacing.
         }
 
       draw();
@@ -724,14 +734,7 @@ GameSession::run()
       last_update_time = update_time;
       update_time      = st_get_ticks();
 
-      /* Pause till next frame, if the machine running the game is too fast: */
-      /* FIXME: Works great for in OpenGl mode, where the CPU doesn't have to do that much. But
-         the results in SDL mode aren't perfect (thought the 100 FPS are reached), even on an AMD2500+. */
-      if(last_update_time >= update_time - 12) 
-        {
-          SDL_Delay(10);
-          update_time = st_get_ticks();
-        }
+      // VBlank presentation is the sole render limiter.
 
       /* Handle time: */
       if (!time_left.check() && world->get_tux()->dying == DYING_NOT
@@ -754,18 +757,7 @@ GameSession::run()
           world->play_music(LEVEL_MUSIC);
         }
 
-      /* Calculate frames per second */
-      if(show_fps)
-        {
-          ++fps_cnt;
-          fps_fps = (1000.0 / (float)fps_timer.get_gone()) * (float)fps_cnt;
 
-          if(!fps_timer.check())
-            {
-              fps_timer.start(1000);
-              fps_cnt = 0;
-            }
-        }
     }
   
   return exit_status;
@@ -784,45 +776,18 @@ void bumpbrick(float x, float y)
 void
 GameSession::drawstatus()
 {
-	// handle bottom screen HUD
-	bool change = false;
-	static int lastScore = player_status.score;
-	static int lastDistros = player_status.distros;
-	static int lastLives = player_status.lives;
-	static int lastTime = time_left.get_left() / 1000;
+  ds_draw_game_hud(player_status.score,time_left.get_left()/1000,
+                   player_status.distros,player_status.lives);
 
-	if (lastScore != player_status.score)
-	{
-		change = true;
-		lastScore = player_status.score;
-		iprintf("\x1b[0;0HSCORE \x1b[33;1m%d\x1b[39;0m", player_status.score);
-	}
-	if (lastDistros != player_status.distros)
-	{
-		change = true;
-		lastDistros = player_status.distros;
-		int temp = player_status.distros;
-		int coinsX = 31;
-		while ((temp /= 10)) coinsX--;
-		iprintf("\x1b[0;24HCOINS\x1b[0;%dH\x1b[33;1m%d\x1b[39;0m", coinsX, player_status.distros);
-	}
-	if (lastLives != player_status.lives)
-	{
-		change = true;
-		lastLives = player_status.lives;
-		int temp = player_status.lives;
-		int livesX = 30;
-		while ((temp /= 10)) livesX--;
-		iprintf("\x1b[1;24HLIVES\x1b[1;%dH\x1b[33;1m%dx\x1b[39;0m", livesX, player_status.lives);
-	}
-	if (lastTime != time_left.get_left() / 1000)
-	{
-		change = true;
-		lastTime = time_left.get_left() / 1000;
-		iprintf("\x1b[0;12HTIME \x1b[33;1m%d\x1b[39;0m", lastTime);
-	}
-
-	if (change) iprintf("\x1b[3;0H"); // move cursor somewhere for printing text
+  if(get_level()->name=="Test Laboratory") {
+    const int column=(int)(world->get_tux()->base.x/32);
+    for(unsigned i=0;i<sizeof(showcase_zones)/sizeof(showcase_zones[0]);i++) {
+      const ShowcaseZone& zone=showcase_zones[i];
+      if(column>=zone.first && column<zone.last) {
+        ds_draw_level_note(zone.title,zone.hint1,zone.hint2);break;
+      }
+    }
+  }
 
   /*
   char str[60];
@@ -879,13 +844,18 @@ GameSession::drawendscreen()
   else
     drawgradient(get_level()->bkgd_top, get_level()->bkgd_bottom);
 
-  blue_text->drawf("GAMEOVER", 0, 200, A_HMIDDLE, A_TOP, 1);
+  // Center the original end-screen layout inside the native DS viewport.
+  const int heading_y = (screen->h - (blue_text->h + 8 + gold_text->h * 2 + 8)) / 2;
+  const int score_y = heading_y + blue_text->h + 8;
+  const int coins_y = score_y + gold_text->h + 8;
+
+  blue_text->drawf("GAMEOVER", 0, heading_y, A_HMIDDLE, A_TOP, 1);
 
   sprintf(str, "SCORE: %d", player_status.score);
-  gold_text->drawf(str, 0, 224, A_HMIDDLE, A_TOP, 1);
+  gold_text->drawf(str, 0, score_y, A_HMIDDLE, A_TOP, 1);
 
   sprintf(str, "COINS: %d", player_status.distros);
-  gold_text->drawf(str, 0, 256, A_HMIDDLE, A_TOP, 1);
+  gold_text->drawf(str, 0, coins_y, A_HMIDDLE, A_TOP, 1);
 
   flipscreen();
   

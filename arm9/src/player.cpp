@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id: player.cpp 2620 2005-06-18 12:12:10Z matzebraun $
 //
 //  SuperTux -  A Jump'n Run
@@ -87,6 +88,8 @@ Player::init()
   dying   = DYING_NOT;
   jumping = false;
   can_jump = true;
+  jump_last_grounded=jump_last_pressed=0;
+  jump_ground_valid=jump_press_pending=false;
 
   frame_main = 0;
   frame_ = 0;
@@ -141,11 +144,11 @@ void Player::DSkeys(u32 key)
 {
 	input.right = !!(key & KEY_RIGHT);
 	input.left = !!(key & KEY_LEFT);
-	input.up = !!(key & KEY_B);
+	input.up = !!(key & (swap_jump_run ? (KEY_Y | KEY_X) : (KEY_B | KEY_A)));
 	input.down = !!(key & KEY_DOWN);
 	//if (!(key & KEY_Y))
 		//input.old_fire = UP;
-	input.fire = !!(key & KEY_Y);
+	input.fire = !!(key & (swap_jump_run ? (KEY_B | KEY_A) : (KEY_Y | KEY_X)));
 	//iprintf("%d %d %d\n", input.old_fire, input.fire, key & KEY_Y);
 }
 
@@ -158,6 +161,9 @@ Player::level_begin()
   base.ym = 0;
   previous_base = old_base = base;
   duck = false;
+  jumping=false;can_jump=true;
+  jump_last_grounded=jump_last_pressed=0;
+  jump_ground_valid=jump_press_pending=false;
 
   dying = DYING_NOT;
 
@@ -390,47 +396,30 @@ Player::handle_horizontal_input()
 void
 Player::handle_vertical_input()
 {
-  // Press jump key
-  if(input.up == DOWN && can_jump)
-    {
-      if (on_ground())
-        {
-          // jump higher if we are running
-          if (fabs(physic.get_velocity_x()) > MAX_WALK_XM)
-            physic.set_velocity_y(5.8);
-          else
-            physic.set_velocity_y(5.2);
-
-          --base.y;
-          jumping = true;
-          can_jump = false;
-          if (size == SMALL)
-            play_sound(sounds[SND_JUMP], SOUND_CENTER_SPEAKER);
-          else
-            play_sound(sounds[SND_BIGJUMP], SOUND_CENTER_SPEAKER);
-        }
-    }
-  // Let go of jump key
-  else if(input.up == UP && jumping)
-    {
-      jumping = false;
-      if(physic.get_velocity_y() > 0) {
-        physic.set_velocity_y(0);
-      }
-    }
-
-  if ( (issolid(base.x + base.width / 2, base.y + base.height + 64) ||
-        issolid(base.x + 1, base.y + base.height + 64) ||
-        issolid(base.x + base.width - 1, base.y + base.height + 64))
-       && jumping  == false
-       && can_jump == false
-       && input.up == DOWN
-       && input.old_up == UP)
-    {
-      can_jump = true;
-    }
-
-  input.old_up = input.up;
+  const unsigned int now=st_get_ticks();
+  const unsigned int coyote_ms=75,buffer_ms=120;
+  // These use game time, so the windows do not run out while paused.
+  if(on_ground() && physic.get_velocity_y()<=0) {
+    jump_last_grounded=now;jump_ground_valid=true;can_jump=true;
+  }
+  if(input.up==DOWN && input.old_up==UP) {
+    jump_last_pressed=now;jump_press_pending=true;
+  }
+  if(jump_press_pending && now-jump_last_pressed>buffer_ms)jump_press_pending=false;
+  bool started=false;
+  if(jump_press_pending && can_jump && jump_ground_valid && now-jump_last_grounded<=coyote_ms) {
+    // Preserve the original running and standing jump velocities.
+    physic.set_velocity_y(fabs(physic.get_velocity_x())>MAX_WALK_XM?5.8:5.2);
+    --base.y;jumping=true;can_jump=false;started=true;
+    jump_press_pending=false;jump_ground_valid=false;
+    play_sound(sounds[size==SMALL?SND_JUMP:SND_BIGJUMP],SOUND_CENTER_SPEAKER);
+  }
+  // A buffered tap gets its launch frame before release cuts the jump short.
+  if(input.up==UP && jumping && !started) {
+    jumping=false;
+    if(physic.get_velocity_y()>0)physic.set_velocity_y(0);
+  }
+  input.old_up=input.up;
 }
 
 void
@@ -439,14 +428,8 @@ Player::handle_input()
   /* Handle horizontal movement: */
     handle_horizontal_input();
 
-  /* Jump/jumping? */
-
-  if (on_ground() && input.up == UP)
-    can_jump = true;
-  if (input.up == DOWN || (input.up == UP && jumping))
-    {
-      handle_vertical_input();
-    }
+  /* Update jump grace and buffered presses on every physics frame. */
+  handle_vertical_input();
 
   /* Shoot! */
 
@@ -513,6 +496,7 @@ Player::grow()
 void
 Player::jump_of_badguy(BadGuy* badguy)
 {
+  jump_ground_valid=jump_press_pending=false;can_jump=false;
   if(input.up)
     physic.set_velocity_y(5.2);
   else
@@ -554,8 +538,8 @@ Player::grabdistros()
 void
 Player::draw()
 {
-	float targetX = (base.x - scroll_x) / 32. * 12.;
-	float targetY = base.y / 32. * 12.;
+	float targetX = (base.x - scroll_x) *DS_WORLD_SCALE;
+	float targetY = base.y *DS_WORLD_SCALE;
 	
   if (!safe_timer.started() || (global_frame_counter % 2) == 0)
     {
@@ -791,8 +775,8 @@ Player::check_bounds(bool back_scrolling, bool hor_autoscroll)
       if((issolid(base.x+32, base.y) || (size != SMALL && !duck && issolid(base.x+32, base.y+32))) && (dying == DYING_NOT))
         kill(KILL);
 
-    if(base.x + base.width > scroll_x + screen->w)
-      base.x = scroll_x + screen->w - base.width;
+    if(base.x + base.width > scroll_x + DS_VIEW_WORLD_WIDTH)
+      base.x = scroll_x + DS_VIEW_WORLD_WIDTH - base.width;
     }
     
 }

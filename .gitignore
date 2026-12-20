@@ -2,3 +2,31 @@
 *.elf
 *.nds
 *.o
+
+# DS build outputs and generated NitroFS staging tree
+/build/
+/build-test-*/
+/nitrofiles/
+*.map
+*.d
+*.log
+
+# Local test runs and emulator saves
+__pycache__/
+*.py[cod]
+*.sav
+*.dsv
+*.state
+.env
+.DS_Store
+Thumbs.db
+
+# Only the SDL sources needed by the port are vendored
+/vendor/SDL/*
+!/vendor/SDL/src/
+!/vendor/SDL/include/
+!/vendor/SDL/COPYING
+!/vendor/SDL/CREDITS
+!/vendor/SDL/README.NDS
+/data/soundbank
+/arm9/include/soundbank

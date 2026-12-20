@@ -33,7 +33,7 @@
 
 #include <nds.h>
 #include <maxmod9.h>
-#include <mp3_shared.h>
+
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -57,6 +57,7 @@
 #include "intro.h"
 #include "music_manager.h"
 #include "title.h"
+#include "ds_runtime.h"
 
 #include "player.h"
 
@@ -110,6 +111,8 @@ int fwriteable(const char *filename)
 /* Makes sure a directory is created in either the SuperTux home directory or the SuperTux base directory.*/
 int fcreatedir(const char* relative_dir)
 {
+  extern bool st_writable_sd;
+  if(!st_writable_sd)return false;
   char path[1024];
   snprintf(path, 1024, "%s/%s/", st_dir, relative_dir);
   if(mkdir(path,0755) != 0)
@@ -307,41 +310,24 @@ void free_strings(char **strings, int num)
 
 /* --- SETUP --- */
 /* Set SuperTux configuration and save directories */
+extern bool st_writable_sd;
+extern const char* st_storage_home;
 void st_directory_setup(void)
 {
-  // modified for nintendo DS port
-
-  char *home;
-  char str[1024];
-
-  home = "/data";
-
-  st_dir = (char *) malloc(sizeof(char) * (strlen(home) +
-                                           strlen("/supertuxSaves") + 1));
+  ds_set_stage("Preparing save folders",st_storage_home?st_storage_home:"No writable storage");
+  if(st_writable_sd && !ds_prepare_save_directories(st_storage_home)) {
+    st_writable_sd=false;
+    iprintf("Save storage unavailable.\nContinuing without saves.\n");
+  }
+  const char *home = st_writable_sd ? st_storage_home : "nitro:/data";
+  st_dir = (char*)malloc(strlen(home) + sizeof("/supertuxSaves"));
   strcpy(st_dir, home);
   strcat(st_dir, "/supertuxSaves");
-
-  /* Remove .supertux config-file from old SuperTux versions */
-  if(faccessible(st_dir))
-    {
-      remove
-        (st_dir);
-    }
-
-  st_save_dir = (char *) malloc(sizeof(char) * (strlen(st_dir) + strlen("/save") + 1));
-
-  strcpy(st_save_dir,st_dir);
-  strcat(st_save_dir,"/save");
-
-  /* Create them. In the case they exist they won't destroy anything. */
-  mkdir(st_dir, 0755);
-  mkdir(st_save_dir, 0755);
-
-  sprintf(str, "%s/levels", st_dir);
-  mkdir(str, 0755);
-
-  datadir = "/data/supertux";
-  printf("Datadir: %s\n", datadir.c_str());
+  st_save_dir = (char*)malloc(strlen(st_dir) + sizeof("/save"));
+  strcpy(st_save_dir, st_dir);
+  strcat(st_save_dir, "/save");
+  datadir = "nitro:/data";
+  iprintf("Bundled assets ready\n");
 }
 
 /* Create and setup menus. */
@@ -363,18 +349,11 @@ void st_menu(void)
   main_menu->additem(MN_GOTO, "Start Game",0,load_game_menu, MNID_STARTGAME);
   main_menu->additem(MN_GOTO, "Bonus Levels",0,contrib_menu, MNID_CONTRIB);
   main_menu->additem(MN_GOTO, "Options",0,options_menu, MNID_OPTIONMENU);
-  main_menu->additem(MN_ACTION,"Level Editor",0,0, MNID_LEVELEDITOR);
   main_menu->additem(MN_ACTION,"Credits",0,0, MNID_CREDITS);
-  main_menu->additem(MN_ACTION,"Quit",0,0, MNID_QUITMAINMENU);
+  main_menu->additem(MN_ACTION,"Quit",0,0,MNID_QUITMAINMENU);
 
   options_menu->additem(MN_LABEL,"Options",0,0);
   options_menu->additem(MN_HL,"",0,0);
-#ifndef NOOPENGL
-  options_menu->additem(MN_TOGGLE,"OpenGL",use_gl,0, MNID_OPENGL);
-#else
-  options_menu->additem(MN_DEACTIVE,"OpenGL (not supported)",use_gl, 0, MNID_OPENGL);
-#endif
-  options_menu->additem(MN_TOGGLE,"Fullscreen",use_fullscreen,0, MNID_FULLSCREEN);
   if(audio_device)
     {
       options_menu->additem(MN_TOGGLE,"Sound     ", use_sound,0, MNID_SOUND);
@@ -385,8 +364,10 @@ void st_menu(void)
       options_menu->additem(MN_DEACTIVE,"Sound     ", false,0, MNID_SOUND);
       options_menu->additem(MN_DEACTIVE,"Music     ", false,0, MNID_MUSIC);
     }
+  options_menu->additem(MN_TOGGLE,"Use Bottom Screen",use_bottom_screen,0,MNID_USE_BOTTOM_SCREEN);
+  options_menu->additem(MN_TOGGLE,"Swap Jump/Run",swap_jump_run,0,MNID_SWAP_JUMP_RUN);
   options_menu->additem(MN_TOGGLE,"Show FPS  ",show_fps,0, MNID_SHOWFPS);
-  options_menu->additem(MN_GOTO,"Keyboard Setup",0,options_keys_menu);
+
 
   //if(use_joystick)
   //  options_menu->additem(MN_GOTO,"Joystick Setup",0,options_joystick_menu);
@@ -476,12 +457,19 @@ bool process_load_game_menu()
       char slotfile[1024];
       snprintf(slotfile, 1024, "%s/slot%d.stsg", st_save_dir, slot);
 
+      ds_set_stage("Starting save slot",slotfile);
+      music_manager->halt_music();
+      for (int i=0;i<NUM_SOUNDS;++i) free_chunk(sounds[i]);
+      delete titleSession; titleSession=0;
+      delete bkg_title; bkg_title=0;
+      delete logo; logo=0;
       if (access(slotfile, F_OK) != 0)
         {
           draw_intro();
         }
 
       fadeout();
+      {
       WorldMapNS::WorldMap worldmap;
       
       //TODO: Define the circumstances under which BonusIsland is chosen
@@ -491,12 +479,12 @@ bool process_load_game_menu()
       // Load the game or at least set the savegame_file variable
       worldmap.loadgame(slotfile);
 
-      for (int i = 0; i < NUM_SOUNDS; i++)
-		free_chunk(sounds[i]);
-      delete bkg_title;
-	  delete logo;
-	  delete titleSession;
+      ds_set_stage("Island map", "");
       worldmap.display();
+      } // Release map assets before restoring the title demo.
+      titleSession = new GameSession(datadir + "/levels/misc/menu.stl", 0, ST_GL_DEMO_GAME);
+      bkg_title = new Surface(datadir + "/images/title/background.jpg", IGNORE_ALPHA);
+      logo = new Surface(datadir + "/images/title/logo.png", USE_ALPHA);
 	  for (int i = 0; i < NUM_SOUNDS; i++)
 		sounds[i] = load_sound(soundfilenames[i]);
       
@@ -516,24 +504,6 @@ void process_options_menu(void)
 {
   switch (options_menu->check())
     {
-    case MNID_OPENGL:
-#ifndef NOOPENGL
-      if(use_gl != options_menu->isToggled(MNID_OPENGL))
-        {
-          use_gl = !use_gl;
-          st_video_setup();
-        }
-#else
-      options_menu->get_item_by_id(MNID_OPENGL).toggled = false;
-#endif
-      break;
-    case MNID_FULLSCREEN:
-      if(use_fullscreen != options_menu->isToggled(MNID_FULLSCREEN))
-        {
-          use_fullscreen = !use_fullscreen;
-          st_video_setup();
-        }
-      break;
     case MNID_SOUND:
       if(use_sound != options_menu->isToggled(MNID_SOUND))
         use_sound = !use_sound;
@@ -544,6 +514,15 @@ void process_options_menu(void)
           use_music = !use_music;
           music_manager->enable_music(use_music);
         }
+      break;
+    case MNID_USE_BOTTOM_SCREEN:
+      use_bottom_screen = options_menu->isToggled(MNID_USE_BOTTOM_SCREEN);
+      ds_set_bottom_screen(use_bottom_screen);
+      saveconfig();
+      break;
+    case MNID_SWAP_JUMP_RUN:
+      swap_jump_run = options_menu->isToggled(MNID_SWAP_JUMP_RUN);
+      saveconfig();
       break;
     case MNID_SHOWFPS:
       if(show_fps != options_menu->isToggled(MNID_SHOWFPS))
@@ -556,7 +535,7 @@ void st_general_setup(void)
 {
   /* Seed random number generator: */
 
-  srand(SDL_GetTicks());
+  srand(ds_game_ticks());
 
   /* Set icon image: */
 
@@ -658,7 +637,8 @@ void st_video_setup(void)
 
 void st_video_setup_sdl(void)
 {
-      screen = SDL_SetVideoMode(SCREEN_W, SCREEN_H, 0, SDL_FULLSCREEN) ; /* | SDL_HWSURFACE); */
+      screen = SDL_SetVideoMode(SCREEN_W, SCREEN_H, 0, SDL_FULLSCREEN);
+      ds_set_bottom_screen(use_bottom_screen); /* | SDL_HWSURFACE); */
       if (screen == NULL)
         {
           iprintf("\nWarning: I could not set up video for "
@@ -794,7 +774,7 @@ void st_audio_setup(void)
 	sprintf(binfile, "%s/soundbank.bin", datadir.c_str());
 	iprintf("%s\n", binfile);
 
-	mp3_init();
+
 	mmInitDefault(binfile);
 	open_audio();
 	use_sound = true;
@@ -867,9 +847,7 @@ void st_shutdown(void)
 
 void st_abort(const std::string& reason, const std::string& details)
 {
-  printf("\nError: %s\n%s\n\n", reason.c_str(), details.c_str());
-  st_shutdown();
-  abort();
+  ds_panic(reason.c_str(), details.c_str());
 }
 
 /* Set Icon (private) */

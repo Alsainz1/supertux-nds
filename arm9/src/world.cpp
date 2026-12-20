@@ -29,6 +29,7 @@
 #include "screen.h"
 #include "defines.h"
 #include "world.h"
+#include "ds_runtime.h"
 #include "level.h"
 #include "tile.h"
 #include "resources.h"
@@ -158,7 +159,11 @@ World::activate_bad_guys()
 void
 World::activate_particle_systems()
 {
-  if (level->particle_system == "clouds")
+  if(level->particle_system=="showcase") {
+    particle_systems.push_back(new SnowParticleSystem);
+    particle_systems.push_back(new CloudParticleSystem);
+  }
+  else if (level->particle_system == "clouds")
     {
       particle_systems.push_back(new CloudParticleSystem);
     }
@@ -175,12 +180,16 @@ World::activate_particle_systems()
 void
 World::draw()
 {
+  int level_y=ds_world_y_offset;
+  ds_world_y_offset=0; // The sky/background continues to fill the whole screen.
   int y,x;
+  const int first_column=(int)(scroll_x/32);
+  const int tile_shift=(int)(scroll_x*DS_WORLD_SCALE)-first_column*DS_TILE_PIXELS;
 
   /* Draw the real background */
   if(level->img_bkgd)
     {
-      int s = (int)((float)(scroll_x/32.*12.) * ((float)level->bkgd_speed/100.0f)) % screen->w;
+      int s = (int)((float)(scroll_x*DS_WORLD_SCALE) * ((float)level->bkgd_speed/100.0f)) % screen->w;
       level->img_bkgd->draw_part(s, 0,0,0,level->img_bkgd->w - s, level->img_bkgd->h);
       level->img_bkgd->draw_part(0, 0,screen->w - s ,0,s,level->img_bkgd->h);
     }
@@ -189,6 +198,7 @@ World::draw()
       drawgradient(level->bkgd_top, level->bkgd_bottom);
     }
     
+  ds_world_y_offset=level_y;
   /* Draw particle systems (background) */
   std::vector<ParticleSystem*>::iterator p;
   for(p = particle_systems.begin(); p != particle_systems.end(); ++p)
@@ -199,20 +209,20 @@ World::draw()
   /* Draw background: */
   for (y = 0; y < 15; ++y)
     {
-      for (x = 0; x < 23; ++x)
+      for (x = 0; x < 20 && x+first_column<=level->width; ++x)
         {
-          Tile::draw(12*x - fmodf(scroll_x/32.*12., 12), y * 12,
-                     level->bg_tiles[(int)y][(int)x + (int)(scroll_x / 32)]);
+          Tile::draw(DS_TILE_PIXELS*x - tile_shift, y * DS_TILE_PIXELS,
+                     level->bg_tiles[(int)y][x + first_column]);
         }
     }
 
   /* Draw interactive tiles: */
   for (y = 0; y < 15; ++y)
     {
-      for (x = 0; x < 23; ++x)
+      for (x = 0; x < 20 && x+first_column<=level->width; ++x)
         {
-          Tile::draw(12*x - fmodf(scroll_x/32.*12., 12), y * 12,
-                     level->ia_tiles[(int)y][(int)x + (int)(scroll_x / 32)]);
+          Tile::draw(DS_TILE_PIXELS*x - tile_shift, y * DS_TILE_PIXELS,
+                     level->ia_tiles[(int)y][x + first_column]);
         }
     }
 
@@ -243,10 +253,10 @@ World::draw()
   /* Draw foreground: */
   for (y = 0; y < 15; ++y)
     {
-      for (x = 0; x < 23; ++x)
+      for (x = 0; x < 20 && x+first_column<=level->width; ++x)
         {
-          Tile::draw(12*x - fmodf(scroll_x/32.*12., 12), y * 12,
-                     level->fg_tiles[(int)y][(int)x + (int)(scroll_x / 32)]);
+          Tile::draw(DS_TILE_PIXELS*x - tile_shift, y * DS_TILE_PIXELS,
+                     level->fg_tiles[(int)y][x + first_column]);
         }
     }
 
@@ -312,13 +322,15 @@ World::action(double frame_ratio)
 
 // the space that it takes for the screen to start scrolling, regarding
 // screen bounds (in pixels)
-#define X_SPACE (-24)
+#define X_SPACE (400-16) // PC reference, scaled to the viewport below.
 // the time it takes to move the camera (in ms)
 #define CHANGE_DIR_SCROLL_SPEED 2000
 
 /* This functions takes cares of the scrolling */
 void World::scrolling(double frame_ratio)
 {
+  const int view_width=DS_VIEW_WORLD_WIDTH;
+  const int x_space=view_width*3/5;
   if(level->hor_autoscroll_speed)
     {
     scroll_x += level->hor_autoscroll_speed * frame_ratio;
@@ -334,53 +346,53 @@ void World::scrolling(double frame_ratio)
 
     if(scrolling_timer.check())
     {
-      float final_scroll_x;
+      float final_scroll_x=scroll_x;
       if (tux.physic.get_velocity_x() > 0)
-        final_scroll_x = tux_pos_x - (screen->w - X_SPACE);
+        final_scroll_x = tux_pos_x - (view_width - x_space);
       else if (tux.physic.get_velocity_x() < 0)
-        final_scroll_x = tux_pos_x - X_SPACE;
+        final_scroll_x = tux_pos_x - x_space;
       else
       {
         if (tux.dir == RIGHT)
-          final_scroll_x = tux_pos_x - (screen->w - X_SPACE);
+          final_scroll_x = tux_pos_x - (view_width - x_space);
         else if (tux.dir == LEFT && level->back_scrolling)
-          final_scroll_x = tux_pos_x - X_SPACE;
+          final_scroll_x = tux_pos_x - x_space;
       }
 
       scroll_x +=   (final_scroll_x - scroll_x)
-                  / (frame_ratio * (CHANGE_DIR_SCROLL_SPEED / 100))
+                  / ((frame_ratio>0.01?frame_ratio:0.01) * (CHANGE_DIR_SCROLL_SPEED / 100))
                   + (tux.physic.get_velocity_x() * frame_ratio + tux.physic.get_acceleration_x() * frame_ratio * frame_ratio);
       // std::cerr << tux_pos_x << " " << final_scroll_x << " " << scroll_x << std::endl;
 
     }
     else
     {
-      if (tux.physic.get_velocity_x() > 0 && scroll_x < tux_pos_x - (screen->w - X_SPACE))
-        scroll_x = tux_pos_x - (screen->w - X_SPACE);
-      else if (tux.physic.get_velocity_x() < 0 && scroll_x > tux_pos_x - X_SPACE && level->back_scrolling)
-        scroll_x = tux_pos_x - X_SPACE;
+      if (tux.physic.get_velocity_x() > 0 && scroll_x < tux_pos_x - (view_width - x_space))
+        scroll_x = tux_pos_x - (view_width - x_space);
+      else if (tux.physic.get_velocity_x() < 0 && scroll_x > tux_pos_x - x_space && level->back_scrolling)
+        scroll_x = tux_pos_x - x_space;
       else
       {
-        if (tux.dir == RIGHT && scroll_x < tux_pos_x - (screen->w - X_SPACE))
-            scroll_x = tux_pos_x - (screen->w - X_SPACE);
-        else if (tux.dir == LEFT && scroll_x > tux_pos_x - X_SPACE && level->back_scrolling)
-            scroll_x = tux_pos_x - X_SPACE;
+        if (tux.dir == RIGHT && scroll_x < tux_pos_x - (view_width - x_space))
+            scroll_x = tux_pos_x - (view_width - x_space);
+        else if (tux.dir == LEFT && scroll_x > tux_pos_x - x_space && level->back_scrolling)
+            scroll_x = tux_pos_x - x_space;
       }
     }
   }
 
   else /*no debug*/
   {
-    if (tux.physic.get_velocity_x() > 0 && scroll_x < tux_pos_x - (screen->w - X_SPACE))
-      scroll_x = tux_pos_x - (screen->w - X_SPACE);
-    else if (tux.physic.get_velocity_x() < 0 && scroll_x > tux_pos_x - X_SPACE && level->back_scrolling)
-      scroll_x = tux_pos_x - X_SPACE;
+    if (tux.physic.get_velocity_x() > 0 && scroll_x < tux_pos_x - (view_width - x_space))
+      scroll_x = tux_pos_x - (view_width - x_space);
+    else if (tux.physic.get_velocity_x() < 0 && scroll_x > tux_pos_x - x_space && level->back_scrolling)
+      scroll_x = tux_pos_x - x_space;
     else
     {
-      if (tux.dir == RIGHT && scroll_x < tux_pos_x - (screen->w - X_SPACE))
-          scroll_x = tux_pos_x - (screen->w - X_SPACE);
-      else if (tux.dir == LEFT && scroll_x > tux_pos_x - X_SPACE && level->back_scrolling)
-          scroll_x = tux_pos_x - X_SPACE;
+      if (tux.dir == RIGHT && scroll_x < tux_pos_x - (view_width - x_space))
+          scroll_x = tux_pos_x - (view_width - x_space);
+      else if (tux.dir == LEFT && scroll_x > tux_pos_x - x_space && level->back_scrolling)
+          scroll_x = tux_pos_x - x_space;
     }
 
   }
@@ -388,8 +400,9 @@ void World::scrolling(double frame_ratio)
   // this code prevent the screen to scroll before the start or after the level's end
   if(scroll_x < 0)
     scroll_x = 0;
-  if(scroll_x > level->width * 32 - 640)
-    scroll_x = level->width * 32 - 640;
+  int max_scroll=level->width*32-view_width;
+  if(max_scroll<0)max_scroll=0;
+  if(scroll_x>max_scroll)scroll_x=max_scroll;
 }
 
 void

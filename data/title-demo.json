@@ -1,0 +1,17 @@
+{
+  "frames": 3028,
+  "step_ms": 20,
+  "duration_seconds": 60.56,
+  "level_sha256": "721479b1d75c66f17de66d0f4b99fd6547bbf7bc2baa588246dbfe794fa0b133",
+  "sha256": "ecacd3fbee610b4c6561ade2acd05a2bae8bad6bd1b98bf23e300a733766cd72",
+  "collision_free": true,
+  "strictly_forward": true,
+  "start": [
+    100.0,
+    352.0
+  ],
+  "end": [
+    9282.399999999967,
+    351.9999999999991
+  ]
+}

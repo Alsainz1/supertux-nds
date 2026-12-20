@@ -1,0 +1,953 @@
+{
+  "width": 400,
+  "height": 15,
+  "tile_ids": [
+    0,
+    1,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    275,
+    276,
+    277,
+    278,
+    279,
+    280,
+    281,
+    282,
+    283,
+    284,
+    285,
+    286,
+    287,
+    288,
+    289,
+    290,
+    291,
+    292,
+    293,
+    294,
+    295
+  ],
+  "enemies": [
+    {
+      "kind": "mriceblock",
+      "x": 4224,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "jumpy",
+      "x": 4480,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "mrbomb",
+      "x": 4736,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "bomb",
+      "x": 4992,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "stalactite",
+      "x": 5248,
+      "y": 160,
+      "stay": true
+    },
+    {
+      "kind": "flame",
+      "x": 5504,
+      "y": 304,
+      "stay": true
+    },
+    {
+      "kind": "fish",
+      "x": 5760,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "bouncingsnowball",
+      "x": 6016,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "flyingsnowball",
+      "x": 6272,
+      "y": 256,
+      "stay": true
+    },
+    {
+      "kind": "spiky",
+      "x": 6528,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "snowball",
+      "x": 6784,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "money",
+      "x": 7040,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "laptop",
+      "x": 7296,
+      "y": 384,
+      "stay": true
+    },
+    {
+      "kind": "bsod",
+      "x": 7552,
+      "y": 384,
+      "stay": true
+    }
+  ],
+  "zones": [
+    {
+      "first": 0,
+      "last": 20,
+      "title": "Test Laboratory",
+      "hint1": "Every supported entity + tile",
+      "hint2": "B: jump. Y: run / fire / grab."
+    },
+    {
+      "first": 20,
+      "last": 23,
+      "title": "Growth / flower",
+      "hint1": "First makes Tux big.",
+      "hint2": "Next one gives fire power."
+    },
+    {
+      "first": 23,
+      "last": 26,
+      "title": "Fire flower",
+      "hint1": "Collect growth, then open me.",
+      "hint2": "Y fires bouncing fireballs."
+    },
+    {
+      "first": 26,
+      "last": 29,
+      "title": "Fireball practice",
+      "hint1": "Shoot walls and enemies.",
+      "hint2": "Fireballs bounce on the floor."
+    },
+    {
+      "first": 29,
+      "last": 32,
+      "title": "Invincibility star",
+      "hint1": "Collect for music + sparkles.",
+      "hint2": "The theme stays unchanged."
+    },
+    {
+      "first": 32,
+      "last": 35,
+      "title": "Extra life",
+      "hint1": "Open for a 1-up pickup.",
+      "hint2": "Tux life icons update below."
+    },
+    {
+      "first": 35,
+      "last": 38,
+      "title": "Coin block (old variant)",
+      "hint1": "Bump from below for a coin.",
+      "hint2": "Watch the bouncing coin."
+    },
+    {
+      "first": 38,
+      "last": 41,
+      "title": "Coin block",
+      "hint1": "Bump from below for a coin.",
+      "hint2": "The box becomes empty."
+    },
+    {
+      "first": 41,
+      "last": 44,
+      "title": "Breakable brick",
+      "hint1": "Small Tux bumps; big breaks.",
+      "hint2": "Breaking produces debris."
+    },
+    {
+      "first": 44,
+      "last": 47,
+      "title": "Second brick style",
+      "hint1": "Try small and big Tux.",
+      "hint2": "Watch the brick animation."
+    },
+    {
+      "first": 47,
+      "last": 50,
+      "title": "Coin brick",
+      "hint1": "Repeatedly bump for coins.",
+      "hint2": "Becomes a used block."
+    },
+    {
+      "first": 50,
+      "last": 53,
+      "title": "Second coin brick",
+      "hint1": "Repeatedly bump for coins.",
+      "hint2": "Watch score and coin count."
+    },
+    {
+      "first": 53,
+      "last": 56,
+      "title": "Used block",
+      "hint1": "Already empty and solid.",
+      "hint2": "Try jumping onto it."
+    },
+    {
+      "first": 56,
+      "last": 59,
+      "title": "Invisible empty block",
+      "hint1": "The hidden block is overhead.",
+      "hint2": "Jump directly below it."
+    },
+    {
+      "first": 59,
+      "last": 62,
+      "title": "Spare star",
+      "hint1": "Another invincibility test.",
+      "hint2": "Original DS sparkle artwork."
+    },
+    {
+      "first": 62,
+      "last": 65,
+      "title": "Spare extra life",
+      "hint1": "Another 1-up dispenser.",
+      "hint2": "Useful before the enemy pens."
+    },
+    {
+      "first": 65,
+      "last": 72,
+      "title": "Block station exit",
+      "hint1": "Every box content is present.",
+      "hint2": "Enemy pens are ahead."
+    },
+    {
+      "first": 72,
+      "last": 84,
+      "title": "Snow terrain",
+      "hint1": "Regular snow surface.",
+      "hint2": "Check walking and jumping."
+    },
+    {
+      "first": 84,
+      "last": 96,
+      "title": "Slippery ice",
+      "hint1": "Change direction on the ice.",
+      "hint2": "Compare stopping distance."
+    },
+    {
+      "first": 96,
+      "last": 104,
+      "title": "Stone blocks",
+      "hint1": "A different solid surface.",
+      "hint2": "Floor remains continuous."
+    },
+    {
+      "first": 104,
+      "last": 114,
+      "title": "Stairs and platforms",
+      "hint1": "Climb the three-step platform.",
+      "hint2": "No bottomless pits in the lab."
+    },
+    {
+      "first": 114,
+      "last": 122,
+      "title": "Pipes",
+      "hint1": "Jump across the solid pipe.",
+      "hint2": "The gallery includes all art."
+    },
+    {
+      "first": 122,
+      "last": 128,
+      "title": "Water",
+      "hint1": "The pool has a solid bottom.",
+      "hint2": "Jump across or walk through."
+    },
+    {
+      "first": 128,
+      "last": 136,
+      "title": "Mr Iceblock",
+      "hint1": "Stomp. Hold Y to grab/release.",
+      "hint2": "Kick it to hit other enemies."
+    },
+    {
+      "first": 136,
+      "last": 144,
+      "title": "Jumpy",
+      "hint1": "A jumping enemy.",
+      "hint2": "Try a stomp or a fireball."
+    },
+    {
+      "first": 144,
+      "last": 152,
+      "title": "Mr Bomb",
+      "hint1": "Stomp to create a primed bomb.",
+      "hint2": "Then watch the explosion."
+    },
+    {
+      "first": 152,
+      "last": 160,
+      "title": "Bomb: unused direct spawn",
+      "hint1": "Already primed; watch the fuse",
+      "hint2": "Spawns only when it is visible"
+    },
+    {
+      "first": 160,
+      "last": 168,
+      "title": "Stalactite",
+      "hint1": "Walk underneath the ceiling.",
+      "hint2": "Watch it shake and fall."
+    },
+    {
+      "first": 168,
+      "last": 176,
+      "title": "Orbiting flame",
+      "hint1": "Invulnerable rotating flame.",
+      "hint2": "Use the star or jump past."
+    },
+    {
+      "first": 176,
+      "last": 184,
+      "title": "Fish",
+      "hint1": "A jumping fish in a water pool",
+      "hint2": "The pool has a safe bottom."
+    },
+    {
+      "first": 184,
+      "last": 192,
+      "title": "Bouncing snowball",
+      "hint1": "Bounces while moving.",
+      "hint2": "Stomp to see its flat state."
+    },
+    {
+      "first": 192,
+      "last": 200,
+      "title": "Flying snowball",
+      "hint1": "Moves vertically through air.",
+      "hint2": "Stomp from above or shoot."
+    },
+    {
+      "first": 200,
+      "last": 208,
+      "title": "Spiky",
+      "hint1": "Its spikes punish stomping.",
+      "hint2": "Try fireballs or a star."
+    },
+    {
+      "first": 208,
+      "last": 216,
+      "title": "Snowball",
+      "hint1": "A walking snowball enemy.",
+      "hint2": "Watch stomp and defeat states."
+    },
+    {
+      "first": 216,
+      "last": 224,
+      "title": "Legacy name: money",
+      "hint1": "Old-map alias for Jumpy.",
+      "hint2": "Same behavior, old entity tag."
+    },
+    {
+      "first": 224,
+      "last": 232,
+      "title": "Legacy name: laptop",
+      "hint1": "Old-map alias for Iceblock.",
+      "hint2": "Try grabbing and kicking."
+    },
+    {
+      "first": 232,
+      "last": 240,
+      "title": "Legacy name: bsod",
+      "hint1": "Old-map alias for Snowball.",
+      "hint2": "Same behavior, old entity tag."
+    },
+    {
+      "first": 240,
+      "last": 244,
+      "title": "Tile catalog",
+      "hint1": "All 185 original tile IDs.",
+      "hint2": "Six rows; large art follows."
+    },
+    {
+      "first": 244,
+      "last": 246,
+      "title": "IDs 0/1/7/8/9/10",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 246,
+      "last": 248,
+      "title": "IDs 11/12/13/14/15/16",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 248,
+      "last": 250,
+      "title": "IDs 17/18/19/20/21/22",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 250,
+      "last": 252,
+      "title": "IDs 23/24/25/26/27/28",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 252,
+      "last": 254,
+      "title": "IDs 29/30/31/32/33/34",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 254,
+      "last": 256,
+      "title": "IDs 35/36/37/38/39/40",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 256,
+      "last": 258,
+      "title": "IDs 41/42/43/44/45/46",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 258,
+      "last": 260,
+      "title": "IDs 47/48/49/50/51/52",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 260,
+      "last": 262,
+      "title": "IDs 53/54/55/56/57/58",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 262,
+      "last": 264,
+      "title": "IDs 59/60/61/62/64/65",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 264,
+      "last": 266,
+      "title": "IDs 66/67/68/69/75/76",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 266,
+      "last": 268,
+      "title": "IDs 77/78/79/80/81/82",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 268,
+      "last": 270,
+      "title": "IDs 83/84/85/86/87/88",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 270,
+      "last": 272,
+      "title": "IDs 89/90/91/92/93/94",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 272,
+      "last": 274,
+      "title": "IDs 95/96/97/98/99/100",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 274,
+      "last": 276,
+      "title": "IDs 101/102/103/104/105/106",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 276,
+      "last": 278,
+      "title": "IDs 107/108/109/110/111/112",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 278,
+      "last": 280,
+      "title": "IDs 113/114/115/116/117/118",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 280,
+      "last": 282,
+      "title": "IDs 119/120/121/122/123/124",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 282,
+      "last": 284,
+      "title": "IDs 125/128/129/130/131/136",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 284,
+      "last": 286,
+      "title": "IDs 137/138/139/173/174/175",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 286,
+      "last": 288,
+      "title": "IDs 176/177/178/179/180/181",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 288,
+      "last": 290,
+      "title": "IDs 182/183/184/185/186/187",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 290,
+      "last": 292,
+      "title": "IDs 188/189/190/191/192/193",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 292,
+      "last": 294,
+      "title": "IDs 194/195/196/197/198/199",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 294,
+      "last": 296,
+      "title": "IDs 200/201/275/276/277/278",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 296,
+      "last": 298,
+      "title": "IDs 279/280/281/282/283/284",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 298,
+      "last": 300,
+      "title": "IDs 285/286/287/288/289/290",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 300,
+      "last": 302,
+      "title": "IDs 291/292/293/294",
+      "hint1": "Read six rows: top to bottom",
+      "hint2": "Unused and animated art, too."
+    },
+    {
+      "first": 302,
+      "last": 304,
+      "title": "Large scenery",
+      "hint1": "Multi-tile artwork ahead.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 304,
+      "last": 309,
+      "title": "Scenery ID 63",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 309,
+      "last": 314,
+      "title": "Scenery ID 70",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 314,
+      "last": 319,
+      "title": "Scenery ID 71",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 319,
+      "last": 324,
+      "title": "Scenery ID 72",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 324,
+      "last": 329,
+      "title": "Scenery ID 73",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 329,
+      "last": 334,
+      "title": "Scenery ID 74",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 334,
+      "last": 339,
+      "title": "Scenery ID 126",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 339,
+      "last": 348,
+      "title": "Scenery ID 127",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 348,
+      "last": 350,
+      "title": "Scenery ID 132",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 350,
+      "last": 352,
+      "title": "Scenery ID 133",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 352,
+      "last": 354,
+      "title": "Scenery ID 134",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 354,
+      "last": 356,
+      "title": "Scenery ID 135",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 356,
+      "last": 365,
+      "title": "Scenery ID 295",
+      "hint1": "Original multi-tile artwork.",
+      "hint2": "Gallery items are non-solid."
+    },
+    {
+      "first": 365,
+      "last": 368,
+      "title": "Catalog end",
+      "hint1": "All original tile IDs shown.",
+      "hint2": "The exit is just ahead."
+    },
+    {
+      "first": 368,
+      "last": 380,
+      "title": "Weather and effects",
+      "hint1": "Snow + clouds run in the lab.",
+      "hint2": "Bricks, coins, shots make FX."
+    },
+    {
+      "first": 380,
+      "last": 388,
+      "title": "Finish and extra lives",
+      "hint1": "Collect another life if needed",
+      "hint2": "The flag is the normal exit."
+    },
+    {
+      "first": 388,
+      "last": 400,
+      "title": "Test complete",
+      "hint1": "Walk right to leave the lab.",
+      "hint2": "Pause -> Abort also exits."
+    }
+  ],
+  "checkpoints": [
+    [
+      128,
+      384
+    ],
+    [
+      640,
+      384
+    ],
+    [
+      2304,
+      384
+    ],
+    [
+      3072,
+      384
+    ],
+    [
+      3968,
+      384
+    ],
+    [
+      4416,
+      384
+    ],
+    [
+      4928,
+      384
+    ],
+    [
+      5440,
+      384
+    ],
+    [
+      5952,
+      384
+    ],
+    [
+      6464,
+      384
+    ],
+    [
+      6976,
+      384
+    ],
+    [
+      7744,
+      384
+    ],
+    [
+      9600,
+      384
+    ],
+    [
+      11712,
+      384
+    ],
+    [
+      12160,
+      384
+    ]
+  ],
+  "box_types": [
+    26,
+    77,
+    78,
+    83,
+    84,
+    102,
+    103,
+    104,
+    105,
+    112,
+    128
+  ],
+  "particle_systems": [
+    "snow",
+    "clouds"
+  ]
+}

@@ -27,6 +27,7 @@
 #include "setup.h"
 #include "screen.h"
 #include "level.h"
+#include "ds_runtime.h"
 #include "physic.h"
 #include "scene.h"
 #include "tile.h"
@@ -283,16 +284,25 @@ Level::load(const std::string& subset, int level)
 int 
 Level::load(const std::string& filename)
 {
-  lisp_object_t* root_obj = lisp_read_from_file(filename);
+  // This DS snapshot has JSON names in its maps, but only implements
+  // the Milestone 1 Lisp/STL level reader. Retain map/save identifiers
+  // and load the accompanying STL asset instead.
+  std::string level_file = filename;
+  if (level_file.size() >= 5 && level_file.compare(level_file.size()-5, 5, ".json") == 0) {
+    level_file.replace(level_file.size() - 5, 5, ".stl");
+  }
+  ds_set_stage("Reading level",level_file.c_str());
+  lisp_object_t* root_obj = lisp_read_from_file(level_file);
   if (!root_obj)
     {
       std::cout << "Level: Couldn't load file: " << filename << std::endl;
       return -1;
     }
 
-  if (root_obj->type == LISP_TYPE_EOF || root_obj->type == LISP_TYPE_PARSE_ERROR)
+  if (!lisp_cons_p(root_obj) || !lisp_symbol_p(lisp_car(root_obj)))
     {
-      printf("World: Parse Error in file %s", filename.c_str());
+      lisp_free(root_obj);
+      printf("World: Invalid level format in file %s", level_file.c_str());
       return -1;
     }
 

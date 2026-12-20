@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id: gameobjs.cpp 834 2004-04-29 10:45:24Z matzebraun $
 // 
 //  SuperTux
@@ -53,8 +54,8 @@ BouncyDistro::action(double frame_ratio)
 void
 BouncyDistro::draw()
 {
-  img_distro[0]->draw((base.x - scroll_x) / 32. * 12.,
-                      base.y / 32. * 12.);
+  img_distro[0]->draw((base.x - scroll_x) *DS_WORLD_SCALE,
+                      base.y *DS_WORLD_SCALE);
 }
 
 
@@ -92,15 +93,15 @@ void
 BrokenBrick::draw()
 {
   SDL_Rect src, dest;
-  src.x = (rand() % 16)/32.*12.;
-  src.y = (rand() % 16)/32.*12.;
-  src.w = 6;
-  src.h = 6;
+  src.x = (rand() % 16)*DS_WORLD_SCALE;
+  src.y = (rand() % 16)*DS_WORLD_SCALE;
+  src.w = DS_TILE_PIXELS/2;
+  src.h = DS_TILE_PIXELS/2;
 
-  dest.x = (int)((base.x - scroll_x)/32.*12.);
-  dest.y = (int)(base.y/32.*12.);
-  dest.w = 6;
-  dest.h = 6;
+  dest.x = (int)((base.x - scroll_x)*DS_WORLD_SCALE);
+  dest.y = (int)(base.y*DS_WORLD_SCALE);
+  dest.w = DS_TILE_PIXELS/2;
+  dest.h = DS_TILE_PIXELS/2;
   
   if (tile->images.size() > 0)
     tile->images[0]->draw_part(src.x,src.y,dest.x,dest.y,dest.w,dest.h);
@@ -142,15 +143,15 @@ void
 BouncyBrick::draw()
 {
   SDL_Rect dest;
-  float to12 = 1/32.*12.;
+  float to12 = DS_WORLD_SCALE;
   
   if (base.x*to12 >= (scroll_x - 32)*to12 &&
       base.x*to12 <= scroll_x*to12 + screen->w)
     {
       dest.x = (int)((base.x - scroll_x)*to12);
       dest.y = (int)(base.y*to12);
-      dest.w = 12;
-      dest.h = 12;
+      dest.w = DS_TILE_PIXELS;
+      dest.h = DS_TILE_PIXELS;
 
       Level* plevel = World::current()->get_level();
 
@@ -207,7 +208,7 @@ FloatingScore::draw()
 {
   char str[10];
   sprintf(str, "%d", value);
-  gold_text->draw(str, (int)(base.x + 16 - strlen(str) * 8)/32.*12., (int)(base.y/32.*12.), 1);
+  gold_text->draw(str, (int)(base.x + 16 - strlen(str) * 8)*DS_WORLD_SCALE, (int)(base.y*DS_WORLD_SCALE), 1);
 }
 
 /* EOF */

@@ -19,6 +19,7 @@
 //  02111-1307, USA.
 
 #include "globals.h"
+#include <nds.h>
 
 /** The datadir prefix prepended when loading game data file */
 std::string datadir;
@@ -53,6 +54,8 @@ MouseCursor * mouse_cursor;
 
 bool use_gl;
 bool use_joystick;
+bool swap_jump_run = false;
+bool use_bottom_screen = false;
 bool use_fullscreen;
 bool debug_mode;
 bool show_fps;
@@ -91,6 +94,9 @@ int wait_for_event(SDL_Event& event,unsigned int min_delay, unsigned int max_del
 
   for(i = 0; maxdelay.check() || !i; ++i)
     {
+      // Start skips timed introduction/result cards without a minimum wait.
+      scanKeys();
+      if(keysDown() & KEY_START) return 1;
       while (SDL_PollEvent(&event))
         {
           if(!mindelay.check())

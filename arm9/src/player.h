@@ -124,6 +124,8 @@ public:
 
   bool jumping;
   bool can_jump;
+  unsigned int jump_last_grounded, jump_last_pressed;
+  bool jump_ground_valid, jump_press_pending;
   int frame_;
   int frame_main;
 

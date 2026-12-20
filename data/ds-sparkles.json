@@ -1,0 +1,11 @@
+{
+  "source": "original DS PNGs, native size, full RGBA alpha, no RGB555 sidecar",
+  "files": {
+    "smalltux-star-0.png": "ecdc6f20ad42d337f2a4a6b5622406e55eaf572c74bcdec3446efcd249921ef4",
+    "smalltux-star-1.png": "822be32d7dced0080bafc8d875443122d118c74b7f7394edd7d4c7741ffc3536",
+    "smalltux-star-2.png": "34690acc7eb44dcf27286f6073be5523e541b3885c74e1572db7431e28f06f4a",
+    "largetux-star-0.png": "add6519e4fcfc3e0eedb00a07f8ff93deeddaf230e1573539ad818132a685741",
+    "largetux-star-1.png": "d5ae879e9a1b4c1a2c79c5212781d1e3de0b7ff6c085da01181e394b06320eec",
+    "largetux-star-2.png": "98eed6a78368982ce5ff571b1d1589662068a78ca337ce9dd5bde4a13188a4d9"
+  }
+}

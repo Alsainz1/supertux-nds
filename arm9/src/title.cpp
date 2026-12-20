@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id$
 // 
 //  SuperTux
@@ -59,8 +60,6 @@ Surface* logo;
 GameSession* titleSession;
 //static Surface* img_choose_subset;
 
-static bool walking;
-static Timer random_timer;
 
 static int frame;
 static unsigned int last_update_time;
@@ -70,6 +69,31 @@ static std::vector<LevelSubset*> contrib_subsets;
 static std::string current_contrib_subset;
 
 static string_list_type worldmap_list;
+
+static std::string bonus_name(const std::string& path,const std::string& fallback)
+{
+  char title[256];
+  return ds_read_menu_title(path.c_str(),title,sizeof(title))?std::string(title):fallback;
+}
+static void release_title_for_bonus()
+{
+  music_manager->halt_music();
+  for(int i=0;i<NUM_SOUNDS;i++)free_chunk(sounds[i]);
+  delete titleSession;titleSession=0;
+  delete bkg_title;bkg_title=0;
+  delete logo;logo=0;
+  TileManager::destroy_instance();
+}
+void printCopyright();
+static void restore_title_after_bonus()
+{
+  titleSession=new GameSession(datadir+"/levels/misc/menu.stl",0,ST_GL_DEMO_GAME);
+  bkg_title=new Surface(datadir+"/images/title/background.jpg",IGNORE_ALPHA);
+  logo=new Surface(datadir+"/images/title/logo.png",USE_ALPHA);
+  for(int i=0;i<NUM_SOUNDS;i++)sounds[i]=load_sound(soundfilenames[i]);
+  Menu::set_current(main_menu);st_pause_ticks_stop();
+  printCopyright();
+}
 
 void free_contrib_menu()
 {
@@ -83,7 +107,7 @@ void free_contrib_menu()
 
 void generate_contrib_menu()
 {
-  //fadeout();
+  ds_set_stage("Listing bonus levels","");
 
   string_list_type level_subsets = dsubdirs("/levels", "info");
 
@@ -103,9 +127,8 @@ void generate_contrib_menu()
 
   for(int i = 0; i < worldmap_list.num_items; i++)
     {
-    WorldMapNS::WorldMap worldmap;
-    worldmap.loadmap(worldmap_list.item[i]);
-    contrib_menu->additem(MN_ACTION, worldmap.get_world_title(),0,0, i + level_subsets.num_items);
+    const std::string title=bonus_name(datadir+"/levels/worldmaps/"+worldmap_list.item[i],worldmap_list.item[i]);
+    contrib_menu->additem(MN_ACTION,title,0,0,i+level_subsets.num_items);
     }
 
   contrib_menu->additem(MN_HL,"",0,0);
@@ -135,9 +158,11 @@ void check_contrib_menu()
       for (int i = 0; i < subset.levels; ++i)
         {
         /** get level's title */
-        Level level;
-        level.load(subset.name, i+1);
-        contrib_subset_menu->additem(MN_ACTION, level.name, 0,0,i+1);
+        char relative[512];snprintf(relative,sizeof(relative),"/levels/%s/level%d.stl",subset.name.c_str(),i+1);
+        std::string path=std::string(st_dir)+relative;
+        if(!faccessible(path.c_str()))path=datadir+relative;
+        char fallback[32];snprintf(fallback,sizeof(fallback),"Level %d",i+1);
+        contrib_subset_menu->additem(MN_ACTION,bonus_name(path,fallback),0,0,i+1);
         }
 
       contrib_subset_menu->additem(MN_HL,"",0,0);      
@@ -148,6 +173,8 @@ void check_contrib_menu()
       // Loading fade
       fadeout();
 
+      release_title_for_bonus();
+      {
       WorldMapNS::WorldMap worldmap;
       worldmap.loadmap(worldmap_list.item[index - contrib_subsets.size()]);
 //      worldmap.set_levels_as_solved();
@@ -158,11 +185,9 @@ void check_contrib_menu()
       std::cout << "SaveGameName: " << savegame << "\n";
       worldmap.loadgame(savegame.c_str());
 
-	  for (int i = 0; i < NUM_SOUNDS; i++)
-		free_chunk(sounds[i]);
       worldmap.display();
-	  for (int i = 0; i < NUM_SOUNDS; i++)
-		sounds[i] = load_sound(soundfilenames[i]);
+      } // Free the bonus map before recreating the title.
+      restore_title_after_bonus();
 
       Menu::set_current(main_menu);
       }
@@ -176,8 +201,15 @@ void check_contrib_subset_menu()
       if (contrib_subset_menu->get_item_by_id(index).kind == MN_ACTION)
         {
           std::cout << "Starting level: " << index << std::endl;
-          GameSession session(current_contrib_subset, index, ST_GL_PLAY);
+          release_title_for_bonus();
+          player_status.reset();
+          {
+          GameSession session(current_contrib_subset,index,ST_GL_PLAY);
+          for(int i=0;i<NUM_SOUNDS;i++)sounds[i]=load_sound(soundfilenames[i]);
           session.run();
+          for(int i=0;i<NUM_SOUNDS;i++)free_chunk(sounds[i]);
+          }
+          restore_title_after_bonus();
           player_status.reset();
           Menu::set_current(main_menu);
         }
@@ -200,43 +232,24 @@ void draw_demo(GameSession* session, double frame_ratio)
 
   world->play_music(LEVEL_MUSIC);
   
-  global_frame_counter++;
-  tux->key_event(keymap.right,DOWN);
-  
-  if(random_timer.check())
-    {
-      if(walking)
-        tux->key_event(keymap.jump,UP);
-      else
-        tux->key_event(keymap.jump,DOWN);
-    }
-  else
-    {
-      random_timer.start(rand() % 3000 + 3000);
-      walking = !walking;
-    }
-
-  // Wrap around at the end of the level back to the beginnig
-  if(plevel->width * 32 - 320 < tux->base.x)
-    {
-      tux->level_begin();
-      scroll_x = 0;
-    }
-
-  tux->can_jump = true;
-  float last_tux_x_pos = tux->base.x;
-  world->action(frame_ratio);
-  
-
-  // disabled for now, since with the new jump code we easily get deadlocks
-  // Jump if tux stays in the same position for one loop, ie. if he is
-  // stuck behind a wall
-  if (last_tux_x_pos == tux->base.x)
-    {
-      walking = false;
-    }
-
+  global_frame_counter=st_get_ticks()/25;
+  int pose[4];ds_sample_title_demo(st_get_ticks(),pose);
+  if(ds_title_demo_jump_event())play_sound(sounds[SND_JUMP],SOUND_CENTER_SPEAKER);
+  float x=pose[0]/4.0f,y=pose[1]/4.0f;
+  if(x<tux->base.x)scroll_x=0; // The recorded route has looped.
+  tux->size=SMALL;tux->got_coffee=false;tux->duck=false;
+  tux->base.width=tux->base.height=32;
+  tux->base.x=x;tux->base.y=y;
+  tux->previous_base=tux->old_base=tux->base;
+  tux->dir=tux->old_dir=RIGHT;
+  tux->physic.set_velocity(pose[2]/256.0f,-pose[3]/256.0f);
+  tux->input.right=DOWN;tux->input.left=UP;
+  tux->jumping=pose[3]!=0;tux->dying=DYING_NOT;
+  // Playback draws the PC level without changing the real game's score or coins.
+  world->scrolling(frame_ratio);
+  ds_world_y_offset=DS_LEVEL_DRAW_Y;
   world->draw();
+  ds_world_y_offset=0;
 }
 
 void printCopyright()
@@ -256,9 +269,6 @@ void printCopyright()
 /* --- TITLE SCREEN --- */
 void title(void)
 {
-  random_timer.init(true);
-
-  walking = true;
 
   st_pause_ticks_init();
 
@@ -288,7 +298,6 @@ void title(void)
   bkg_title->draw_bg();
 
   update_time = st_get_ticks();
-  random_timer.start(rand() % 2000 + 2000);
 
   printCopyright();
 
@@ -350,8 +359,9 @@ void title(void)
                   music_manager->play_music(menu_song,0);
                   display_text_file("CREDITS", bkg_title, SCROLL_SPEED_CREDITS);
                   music_manager->halt_music();
-                  menu_song = music_manager->load_music(datadir + "/music/theme.mod");
-                  music_manager->play_music(menu_song);
+                  // Release the reference before its owning temporary manager.
+                  menu_song = MusicRef();
+                  delete music_manager;
                   Menu::set_current(main_menu);
                   break;
                 case MNID_QUITMAINMENU:
@@ -405,7 +415,7 @@ void title(void)
             }
         }
 
-      mouse_cursor->draw();
+      if (mouse_cursor) mouse_cursor->draw();
       
       flipscreen();
 
@@ -415,7 +425,7 @@ void title(void)
 
       /* Pause: */
       frame++;
-      SDL_Delay(25);
+      // The page flip already waits for VBlank.
     }
   /* Free surfaces: */
 

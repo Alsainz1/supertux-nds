@@ -20,7 +20,7 @@
 #ifndef HEADER_MUSIC_MANAGER_H
 #define HEADER_MUSIC_MANAGER_H
 
-#include <SDL_mixer.h>
+
 #include <string>
 #include <map>
 
@@ -48,11 +48,14 @@ private:
   class MusicResource
   {
   public:
+    MusicResource() : manager(0), module_id(-1), stream(false), refcount(0), stream_path(0) {}
     ~MusicResource();
 
     MusicManager* manager;
-    Mix_Music* music;
+    int module_id;
+    bool stream;
     int refcount;
+    const char* stream_path;
   };
 
   void free_music(MusicResource* music);

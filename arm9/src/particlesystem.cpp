@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id: particlesystem.cpp 585 2004-04-20 11:09:34Z grumbel $
 // 
 //  SuperTux
@@ -49,12 +50,12 @@ void ParticleSystem::draw(float scrollx, float scrolly, int layer)
             continue;
         
         // remap x,y coordinates onto screencoordinates
-        float x = fmodf((particle->x - scrollx)/32.*12., virtual_width);
+        float x = fmodf((particle->x - scrollx)*DS_WORLD_SCALE, virtual_width);
         if(x < 0) x += virtual_width;
-        float y = fmodf((particle->y - scrolly)/32.*12., virtual_height);
+        float y = fmodf((particle->y - scrolly)*DS_WORLD_SCALE, virtual_height);
         if(y < 0) y += virtual_height;
-        float xmax = fmodf((x + particle->texture->w)/32.*12., virtual_width);
-        float ymax = fmodf((y + particle->texture->h)/32.*12., virtual_height);
+        float xmax = fmodf((x + particle->texture->w)*DS_WORLD_SCALE, virtual_width);
+        float ymax = fmodf((y + particle->texture->h)*DS_WORLD_SCALE, virtual_height);
 
         // particle on screen
         if(x >= screen->w && xmax >= screen->w)
@@ -70,9 +71,9 @@ void ParticleSystem::draw(float scrollx, float scrolly, int layer)
 
 SnowParticleSystem::SnowParticleSystem()
 {
-    snowimages[0] = new Surface(datadir+"/images/shared/snow0.png", USE_ALPHA);
-    snowimages[1] = new Surface(datadir+"/images/shared/snow1.png", USE_ALPHA);
-    snowimages[2] = new Surface(datadir+"/images/shared/snow2.png", USE_ALPHA);
+    snowimages[0] = new Surface(datadir+"/images/pc/shared/snow0.png", USE_ALPHA);
+    snowimages[1] = new Surface(datadir+"/images/pc/shared/snow1.png", USE_ALPHA);
+    snowimages[2] = new Surface(datadir+"/images/pc/shared/snow2.png", USE_ALPHA);
 
     virtual_width = screen->w * 2;
 
@@ -115,7 +116,7 @@ void SnowParticleSystem::simulate(float elapsed_time)
 
 CloudParticleSystem::CloudParticleSystem()
 {
-    cloudimage = new Surface(datadir + "/images/shared/cloud.png", USE_ALPHA);
+    cloudimage = new Surface(datadir + "/images/pc/shared/cloud.png", USE_ALPHA);
 
     virtual_width = 2000.0;
 

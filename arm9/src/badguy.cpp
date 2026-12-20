@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id: badguy.cpp 2620 2005-06-18 12:12:10Z matzebraun $
 // 
 //  SuperTux
@@ -72,6 +73,8 @@ BadGuyKind  badguykind_from_string(const std::string& str)
     return BAD_JUMPY;
   else if (str == "laptop" || str == "mriceblock") // was laptop in old maps
     return BAD_MRICEBLOCK;
+  else if (str == "bomb")
+    return BAD_BOMB;
   else if (str == "mrbomb")
     return BAD_MRBOMB;
   else if (str == "stalactite")
@@ -105,6 +108,8 @@ std::string badguykind_to_string(BadGuyKind kind)
     case BAD_MRICEBLOCK:
       return "mriceblock";
       break;
+    case BAD_BOMB:
+      return "bomb";
     case BAD_MRBOMB:
       return "mrbomb";
       break;
@@ -683,12 +688,10 @@ BadGuy::action(double frame_ratio)
   }
 
   // Once it's on screen, it's activated!
-  static int seentimes = 0;
-  if (base.x <= scroll_x + 640 + OFFSCREEN_DISTANCE && !seen)
+  const int activation_range=kind==BAD_BOMB?DS_VIEW_WORLD_WIDTH:640+OFFSCREEN_DISTANCE;
+  if (base.x <= scroll_x + activation_range && !seen)
   {
     seen = true;
-	seentimes++;
-	printf("seen! %d\n", seentimes);
   }
 
   if(!seen)
@@ -748,7 +751,7 @@ void
 BadGuy::draw()
 {
   // Don't try to draw stuff that is outside of the screen
-  float to12 = 1/32.*12.;
+  float to12 = DS_WORLD_SCALE;
   if(base.x*to12 <= (scroll_x - base.width)*to12 || base.x*to12 >= scroll_x*to12 + screen->w)
     return;
   

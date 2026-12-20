@@ -1,0 +1,4 @@
+(supertux-level-subset
+ (title "Test Laboratory")
+ (description "All enemies, tiles, blocks and effects, including unused variants.")
+)

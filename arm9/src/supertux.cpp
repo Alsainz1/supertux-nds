@@ -20,10 +20,12 @@
 
 #include <sys/types.h>
 #include <ctype.h>
+#include <new>
 
 #include <nds.h>
 #include <maxmod9.h>
 #include <fat.h>
+#include <filesystem.h>
 
 #include "defines.h"
 #include "globals.h"
@@ -37,15 +39,27 @@
 #include "resources.h"
 #include "texture.h"
 #include "tile.h"
+#include "sound.h"
+#include "ds_runtime.h"
+
+bool st_writable_sd = false;
+const char* st_storage_home = 0;
 
 int main(int argc, char * argv[])
 {
   consoleDemoInit();
-  if (!fatInitDefault())
-  {
-	  iprintf("failed to init fat\ncheck your microSD card\n");
-	  while(1) swiWaitForVBlank();
+  ds_install_exception_handler();
+  std::set_new_handler(ds_out_of_memory);
+  // Assets are read from the ROM; a writable SD card is optional.
+  ds_set_stage("Mounting storage", "");
+  st_storage_home = ds_find_save_home(fatInitDefault());
+  st_writable_sd = st_storage_home != 0;
+  ds_set_stage("Mounting bundled assets", "");
+  if (!nitroFSInit(NULL)) {
+    iprintf("Cannot mount bundled assets.\nLaunch the complete .nds ROM\nwith a NitroFS-capable loader.\n");
+    while (1) swiWaitForVBlank();
   }
+  if (!st_writable_sd) iprintf("No writable SD: saves unavailable.\n");
 
   st_directory_setup();
   parseargs(argc, argv);
@@ -93,7 +107,7 @@ int main(int argc, char * argv[])
   st_shutdown();
 
 	consoleClear();
-	iprintf("SuperTux for the DS\nPorted by Headshotnoby\n\nThank you for playing!\n");
+	iprintf("SuperTux for the DS\nPorted by Headshotnoby\nAlsainz retaking this port\n\nThank you for playing!\n");
 	SDL_Delay(3000);
 
   return 0;

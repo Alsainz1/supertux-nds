@@ -1,0 +1,38 @@
+{
+  "images/background/arctis2.jpg": {
+    "width": 256,
+    "height": 192,
+    "source_sha256": "7956b5b4ca33a8e854e40470e980d2d7d0c370cb20c38250913c1383242a7971",
+    "rgb555_sha256": "a4de58817ce168c93fd292a2ca5bdc115306361ee75e6cc6ae9072a399fee264"
+  },
+  "images/background/arctis_dark.jpg": {
+    "width": 256,
+    "height": 192,
+    "source_sha256": "c9f40857c1aa8fc5f823cc56020a3ee53675a46ac02092cd427188c9ba1ad6b7",
+    "rgb555_sha256": "8c29315a8f4b6b18bf928b68a6ac7895d837e0adb91916d6374b4d1584d02948"
+  },
+  "images/background/cave2.jpg": {
+    "width": 256,
+    "height": 192,
+    "source_sha256": "e6b4f8a2c771be099021eb7a68465e7ec54d6a67b11ccf6311fd5dba1a1c9ddb",
+    "rgb555_sha256": "73356238f54b85ca43800c5caebd2c11343b0dc6bfcab9fccb3e6b73db606e75"
+  },
+  "images/background/extro.jpg": {
+    "width": 256,
+    "height": 192,
+    "source_sha256": "b2ca4cc5d9d6b8f2dcec2e571868b0b2efaf01ef09985fd26f2bea6dfe08e05c",
+    "rgb555_sha256": "c62bb17e1885bd5e0337f94f285d59c78cc37c8a0292cbc2899d8972f1d03069"
+  },
+  "images/background/oiltux.jpg": {
+    "width": 256,
+    "height": 192,
+    "source_sha256": "d74849b3f6afe59c424fefbc8ab8cb6c6686510fc842a7e3d07566aa8d24fdf1",
+    "rgb555_sha256": "f3ff7279fcf0f4d7755a4dc228e8e9e53854986fb7a50f97ff1ffb685bb2245e"
+  },
+  "images/title/background.jpg": {
+    "width": 256,
+    "height": 192,
+    "source_sha256": "a74e58fed5e4665ba620b4e39684d08077b12313be240f3fd4688ff5a0f838eb",
+    "rgb555_sha256": "a2e14737d80d2c7c834b87c98bb868df2895b0a4fb11db027935f5329e2a4a98"
+  }
+}

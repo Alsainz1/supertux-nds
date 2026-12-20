@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 //  $Id: sprite.cpp 737 2004-04-26 12:21:23Z grumbel $
 //
 //  SuperTux
@@ -75,21 +76,21 @@ Sprite::update(float /*delta*/)
 void
 Sprite::draw(float x, float y)
 {
-  time = SDL_GetTicks();
+  time = ds_game_ticks();
   unsigned int frame = get_current_frame();
 
   if (frame < surfaces.size())
-    surfaces[frame]->draw(x - x_hotspot, y - y_hotspot);
+    surfaces[frame]->draw(x - x_hotspot * DS_WORLD_SCALE, y - y_hotspot * DS_WORLD_SCALE);
 }
 
 void
 Sprite::draw_part(float sx, float sy, float x, float y, float w, float h)
 {
-  time = SDL_GetTicks();
+  time = ds_game_ticks();
   unsigned int frame = get_current_frame();
 
   if (frame < surfaces.size())
-    surfaces[frame]->draw_part(sx, sy, x - x_hotspot, y - y_hotspot, w, h);
+    surfaces[frame]->draw_part(sx, sy, x - x_hotspot * DS_WORLD_SCALE, y - y_hotspot * DS_WORLD_SCALE, w, h);
 }
 
 void
@@ -101,8 +102,10 @@ Sprite::reset()
 int
 Sprite::get_current_frame() const
 {
-  unsigned int frame = static_cast<int>(fmodf(time, surfaces.size()*frame_delay)/frame_delay);
-  return frame % surfaces.size();
+  const unsigned int count=surfaces.size();
+  if(count<=1)return 0;
+  // Avoid a floating-point remainder for every animated actor draw.
+  return static_cast<unsigned int>(time/frame_delay)%count;
 }
 
 int

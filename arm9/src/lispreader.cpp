@@ -1,3 +1,4 @@
+#include "ds_runtime.h"
 /* $Id: lispreader.cpp 2273 2005-01-08 12:40:47Z rmcruz $ */
 /*
  * lispreader.c
@@ -276,6 +277,7 @@ lisp_object_alloc (int type)
 {
   lisp_object_t *obj = (lisp_object_t*)malloc(sizeof(lisp_object_t));
 
+  if(!obj)ds_out_of_memory();
   obj->type = type;
 
   return obj;

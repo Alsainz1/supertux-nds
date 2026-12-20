@@ -41,6 +41,8 @@ static void defaults ()
   show_fps = false;
   use_gl = false;
 
+  swap_jump_run = false;
+  use_bottom_screen = false;
   use_sound = true;
   use_music = true;
 }
@@ -50,6 +52,8 @@ void loadconfig(void)
   FILE * file = NULL;
 
   defaults();
+  extern bool st_writable_sd;
+  if (!st_writable_sd) return;
 
   /* override defaults from config file */
 
@@ -75,6 +79,8 @@ void loadconfig(void)
   LispReader reader(lisp_cdr(root_obj));
 
   reader.read_bool("fullscreen", &use_fullscreen);
+  reader.read_bool("use-bottom-screen", &use_bottom_screen);
+  reader.read_bool("swap-jump-run", &swap_jump_run);
   reader.read_bool("sound",      &use_sound);
   reader.read_bool("music",      &use_music);
   reader.read_bool("show_fps",   &show_fps);
@@ -111,6 +117,8 @@ void loadconfig(void)
 
 void saveconfig (void)
 {
+  extern bool st_writable_sd;
+  if (!st_writable_sd) return;
   /* write settings to config file */
 
   FILE * config = opendata(config_filename, "w");
@@ -118,6 +126,8 @@ void saveconfig (void)
   if(config)
     {
       fprintf(config, "(supertux-config\n");
+      fprintf(config, "\t(use-bottom-screen %s)\n", use_bottom_screen ? "#t" : "#f");
+      fprintf(config, "\t(swap-jump-run %s)\n", swap_jump_run ? "#t" : "#f");
       fprintf(config, "\t;; the following options can be set to #t or #f:\n");
       fprintf(config, "\t(fullscreen %s)\n", use_fullscreen ? "#t" : "#f");
       fprintf(config, "\t(sound      %s)\n", use_sound      ? "#t" : "#f");

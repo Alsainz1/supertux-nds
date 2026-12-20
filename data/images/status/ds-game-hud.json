@@ -1,0 +1,23 @@
+{
+  "glyph_size": [
+    8,
+    9
+  ],
+  "tile_cell_size": [
+    8,
+    16
+  ],
+  "characters": 96,
+  "variants": [
+    "white",
+    "gold"
+  ],
+  "palette_colors": 85,
+  "life_icon_tile": 384,
+  "life_icon_size": [
+    16,
+    16
+  ],
+  "tile_bytes": 24832,
+  "sha256": "556025781c20f4db1d044162e4120bcd99cca7ae799413bce86f3f0b96e7e6af"
+}

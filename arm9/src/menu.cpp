@@ -104,7 +104,7 @@ bool confirm_dialog(std::string text)
       break;
     }
 
-    mouse_cursor->draw();
+    if (mouse_cursor) mouse_cursor->draw();
     flipscreen();
     SDL_Delay(25);
   }
@@ -850,11 +850,11 @@ void Menu::event()
         y < pos_y + get_height()/2)
     {
       active_item = (y - (pos_y - get_height()/2)) / 24;
-      mouse_cursor->set_state(MC_LINK);
+      if (mouse_cursor) mouse_cursor->set_state(MC_LINK);
     }
     else
     {
-      mouse_cursor->set_state(MC_NORMAL);
+      if (mouse_cursor) mouse_cursor->set_state(MC_NORMAL);
     }
     break;
   default:

@@ -26,6 +26,8 @@
 #include "texture.h"
 #include "globals.h"
 #include "setup.h"
+#include "ds_runtime.h"
+#include "ds_blit.h"
 
 Surface::Surfaces Surface::surfaces;
 
@@ -366,8 +368,17 @@ sdl_surface_from_file(const std::string& file, int use_alpha)
 
   temp = IMG_Load(file.c_str());
 
-  if (temp == NULL)
-    st_abort("Can't load", file);
+  if (temp == NULL) {
+    char detail[256];
+    snprintf(detail,sizeof(detail),"%s\n%s",file.c_str(),IMG_GetError());
+    ds_panic("Image load failed",detail);
+  }
+  if(!use_gl && temp->format->BitsPerPixel==screen->format->BitsPerPixel
+      && temp->format->Rmask==screen->format->Rmask && temp->format->Gmask==screen->format->Gmask
+      && temp->format->Bmask==screen->format->Bmask && !temp->format->Amask) {
+    SDL_SetAlpha(temp,0,0);
+    return temp;
+  }
 
   if(use_alpha == IGNORE_ALPHA && !use_gl)
     sdl_surface = SDL_DisplayFormat(temp);
@@ -692,7 +703,7 @@ SurfaceSDL::draw(float x, float y, Uint8 alpha, bool update)
   SDL_Rect dest;
 
   dest.x = (int)x;
-  dest.y = (int)y;
+  dest.y = (int)y + ds_world_y_offset;
   dest.w = w;
   dest.h = h;
 
@@ -725,7 +736,8 @@ SurfaceSDL::draw(float x, float y, Uint8 alpha, bool update)
     return ret;
     }
 
-  int ret = SDL_BlitSurface(sdl_surface, NULL, screen, &dest);
+  int ret = ds_blit16(sdl_surface,NULL,screen,&dest);
+  if(ret<0)ret=SDL_BlitSurface(sdl_surface,NULL,screen,&dest);
 
   if (update == UPDATE)
     SDL_UpdateRect(screen, dest.x, dest.y, dest.w, dest.h);
@@ -791,7 +803,7 @@ SurfaceSDL::draw_part(float sx, float sy, float x, float y, float w, float h, Ui
   src.h = (int)h;
 
   dest.x = (int)x;
-  dest.y = (int)y;
+  dest.y = (int)y + ds_world_y_offset;
   dest.w = (int)w;
   dest.h = (int)h;
 
@@ -824,7 +836,8 @@ SurfaceSDL::draw_part(float sx, float sy, float x, float y, float w, float h, Ui
     return ret;
     }
 
-  int ret = SDL_BlitSurface(sdl_surface, &src, screen, &dest);
+  int ret = ds_blit16(sdl_surface,&src,screen,&dest);
+  if(ret<0)ret=SDL_BlitSurface(sdl_surface,&src,screen,&dest);
 
   if (update == UPDATE)
     update_rect(screen, dest.x, dest.y, dest.w, dest.h);
@@ -838,7 +851,7 @@ SurfaceSDL::draw_stretched(float x, float y, int sw, int sh, Uint8 alpha, bool u
   SDL_Rect dest;
 
   dest.x = (int)x;
-  dest.y = (int)y;
+  dest.y = (int)y + ds_world_y_offset;
   dest.w = (int)sw;
   dest.h = (int)sh;
 

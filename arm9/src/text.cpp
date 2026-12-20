@@ -1,3 +1,5 @@
+#include "ds_runtime.h"
+#include <vector>
 //  $Id: text.cpp 1016 2004-05-07 00:20:29Z rmcruz $
 // 
 //  SuperTux
@@ -19,11 +21,14 @@
 //  02111-1307, USA.
 
 #include <stdlib.h>
+#include <nds.h>
 #include <string.h>
 #include "globals.h"
 #include "defines.h"
 #include "screen.h"
 #include "text.h"
+
+struct ScrollLine {Text* font;std::string text;int shadow;};
 
 Text::Text(const std::string& file, int kind_, int w_, int h_)
 {
@@ -254,7 +259,7 @@ void display_text_file(const std::string& file, Surface* surface, float scroll_s
     {
       while(fgets(temp, sizeof(temp), fi) != NULL)
         {
-          temp[strlen(temp)-1]='\0';
+          temp[strcspn(temp,"\r\n")]='\0';
           string_list_add_item(&names,temp);
         }
       fclose(fi);
@@ -269,17 +274,39 @@ void display_text_file(const std::string& file, Surface* surface, float scroll_s
     }
 
 
+  std::vector<ScrollLine> lines;
+  for(int i=0;i<names.num_items;i++) {
+    const char* content=names.item[i];Text* font=blue_text;int shadow=1;
+    if(content[0]==' '){font=white_small_text;content++;}
+    else if(content[0]=='\t'){font=white_text;content++;}
+    else if(content[0]=='-'){font=white_big_text;content++;shadow=3;}
+    unsigned columns=(screen->w-16-shadow)/font->w,offset=0;
+    char wrapped[1024];bool added=false;
+    while(ds_wrap_text_next(content,columns,&offset,wrapped,sizeof(wrapped))) {
+      ScrollLine line;line.font=font;line.text=wrapped;line.shadow=shadow;
+      lines.push_back(line);added=true;
+    }
+    if(!added){ScrollLine line;line.font=font;line.shadow=shadow;lines.push_back(line);}
+  }
+  string_list_free(&names);
+
   scroll = 0;
   speed = scroll_speed / 50;
   done = 0;
 
-  length = names.num_items;
+  length = lines.size();
 
   SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
 
-  Uint32 lastticks = SDL_GetTicks();
+  Uint32 lastticks = ds_game_ticks();
   while(done == 0)
     {
+      // The DS reads buttons directly; its SDL backend does not emit keys.
+      // Break through the normal cleanup path so credits audio also stops.
+      scanKeys();
+      const u32 buttons=keysDown();
+      if(buttons & KEY_START) break;
+      if((buttons & KEY_A) && speed>=0)scroll+=SCROLL;
       /* in case of input, exit */
       SDL_Event event;
       while(SDL_PollEvent(&event))
@@ -322,48 +349,27 @@ void display_text_file(const std::string& file, Surface* surface, float scroll_s
       surface->draw_bg();
 
       y = 0;
-      for(int i = 0; i < length; i++)
-        {
-        switch(names.item[i][0])
-          {
-          case ' ':
-            white_small_text->drawf(names.item[i]+1, 0, screen->h+y-int(scroll),
-                A_HMIDDLE, A_TOP, 1);
-            y += white_small_text->h+ITEMS_SPACE;
-            break;
-          case '	':
-            white_text->drawf(names.item[i]+1, 0, screen->h+y-int(scroll),
-                A_HMIDDLE, A_TOP, 1);
-            y += white_text->h+ITEMS_SPACE;
-            break;
-          case '-':
-            white_big_text->drawf(names.item[i]+1, 0, screen->h+y-int(scroll),
-                A_HMIDDLE, A_TOP, 3);
-            y += white_big_text->h+ITEMS_SPACE;
-            break;
-          default:
-            blue_text->drawf(names.item[i], 0, screen->h+y-int(scroll),
-                A_HMIDDLE, A_TOP, 1);
-            y += blue_text->h+ITEMS_SPACE;
-            break;
-          }
-        }
+      for(int i=0;i<length;i++) {
+        const ScrollLine& line=lines[i];
+        int top=screen->h+y-int(scroll);
+        if(top+line.font->h>=0 && top<screen->h)
+          line.font->draw_align(line.text.c_str(),screen->w/2,top,A_HMIDDLE,A_TOP,line.shadow);
+        y+=line.font->h+ITEMS_SPACE;
+      }
 
       flipscreen();
 
       if(screen->h+y-scroll < 0 && 20+screen->h+y-scroll < 0)
         done = 1;
 
-      Uint32 ticks = SDL_GetTicks();
+      Uint32 ticks = ds_game_ticks();
       scroll += speed * (ticks - lastticks);
       lastticks = ticks;
       if(scroll < 0)
         scroll = 0;
 
-      SDL_Delay(10);
+      // Page flips wait for VBlank; scrolling uses elapsed time.
     }
-  string_list_free(&names);
-
   SDL_EnableKeyRepeat(0, 0);    // disables key repeating
   Menu::set_current(main_menu);
 }

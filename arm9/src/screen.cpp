@@ -34,6 +34,7 @@
 #include "defines.h"
 #include "globals.h"
 #include "screen.h"
+#include "ds_runtime.h"
 #include "setup.h"
 #include "type.h"
 
@@ -118,7 +119,7 @@ else
   alpha = 255;
 
   int cur_time, old_time;
-  cur_time = SDL_GetTicks();
+  cur_time = ds_game_ticks();
 
   while(alpha >= 0 && alpha < 256)
     {
@@ -126,7 +127,7 @@ else
     flipscreen();
 
     old_time = cur_time;
-    cur_time = SDL_GetTicks();
+    cur_time = ds_game_ticks();
 
     /* Calculate the next alpha value */
     float calc = (float) ((cur_time - old_time) / seconds);
@@ -181,6 +182,7 @@ void putpixel(SDL_Surface *surface, int x, int y, Uint32 pixel)
 /* Draw a single pixel on the screen. */
 void drawpixel(int x, int y, Uint32 pixel)
 {
+  y += ds_world_y_offset;
   /* Lock the screen for direct access to the pixels */
   if ( SDL_MUSTLOCK(screen) )
     {
@@ -303,7 +305,7 @@ if(h < 0)
       SDL_Surface *temp = NULL;
 
       rect.x = (int)x;
-      rect.y = (int)y;
+      rect.y = (int)y + ds_world_y_offset;
       rect.w = (int)w;
       rect.h = (int)h;
 
@@ -341,8 +343,18 @@ if(h < 0)
 
 /* --- UPDATE SCREEN --- */
 
+static void draw_fps_overlay(void)
+{
+  if(!show_fps || !white_small_text)return;
+  char value[16];snprintf(value,sizeof(value),"FPS %d",ds_measured_fps());
+  int previous_offset=ds_world_y_offset;ds_world_y_offset=0;
+  white_small_text->draw_align(value,screen->w-4,4,A_RIGHT,A_TOP,1);
+  ds_world_y_offset=previous_offset;
+}
+
 void updatescreen(void)
 {
+  draw_fps_overlay();
   if(use_gl)  /*clearscreen(0,0,0);*/
     SDL_GL_SwapBuffers();
   else
@@ -351,6 +363,7 @@ void updatescreen(void)
 
 void flipscreen(void)
 {
+  draw_fps_overlay();
   if(use_gl)
     SDL_GL_SwapBuffers();
   else
