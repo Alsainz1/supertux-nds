@@ -3,9 +3,7 @@
 A Nintendo DS fork of [headshot2017/supertux-nds](https://github.com/headshot2017/supertux-nds).
 The game, graphics and music fit in a single Nintendo DS ROM using NitroFS.
 
-This version fixes the Game Over screen so the score and coin count fit
-on the 256 × 192 display. To explore game mechanics, open **Bonus Levels →
-Test Laboratory → Test Laboratory**.
+In this version, alot of bugs are fixed, hud is better and overall some stuffs are better ig, still needs some optimizations but is more than playable, atleast for me!
 
 ## Build
 
